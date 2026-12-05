@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-i18n="title.how">How it works · Line Throughput Transformer</title>
+<script src="js/i18n.js"></script>
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='6' width='3' height='4' fill='%231f6f78'/%3E%3Crect x='6.5' y='6' width='3' height='4' fill='%231f6f78'/%3E%3Crect x='12' y='6' width='3' height='4' fill='%23b5562b'/%3E%3C/svg%3E">
+</head>
+<body>
+<div class="topbar"><div class="wrap">
+  <nav class="pages" aria-label="pages" data-i18n-attr="aria-label:nav.pages">
+    <a href="index.html" data-page><span lang="en">Estimator</span><span lang="it">Stimatore</span></a>
+    <a href="how.html" data-page aria-current="page"><span lang="en">How it works</span><span lang="it">Come funziona</span></a>
+    <a href="why.html" data-page><span lang="en">Why it works</span><span lang="it">Perché funziona</span></a>
+  </nav>
+  <div class="langsw" role="group" data-i18n-attr="aria-label:lang.label" aria-label="Language">
+    <button type="button" data-setlang="en" aria-pressed="true" title="English">EN</button><button type="button" data-setlang="it" aria-pressed="false" title="Italiano">IT</button>
+  </div>
+</div></div>
+<header class="top"><div class="wrap explain">
+  <p class="kicker"><span lang="en">For people who have never seen a neural network</span><span lang="it">Per chi non ha mai visto una rete neurale</span></p>
+  <h1><span lang="en">How it works, explained simply</span><span lang="it">Come funziona, spiegato semplice</span></h1>
+  <p class="lead" lang="en">The model on this site looks at a production line, described station by station, and says how many parts per hour it will make. This page tells how, in six steps, with no formulas. It takes about ten minutes.</p>
+  <p class="lead" lang="it">Il modello di questo sito guarda una linea produttiva, descritta stazione per stazione, e dice quanti pezzi all'ora farà. Questa pagina racconta come ci riesce, in sei passi e senza formule. Servono una decina di minuti.</p>
+  <p class="about"><span lang="en">This page runs the model of the paper (<a href="ARXIV_URL">preprint on arXiv</a>) entirely in your browser: nothing you enter is sent anywhere. Code and data: <a href="https://github.com/SimulationLabIndustry4-0/throughput-transformer">repository</a>.</span><span lang="it">Questa pagina esegue il modello dell'articolo (<a href="ARXIV_URL">preprint su arXiv</a>) interamente nel tuo browser: quello che inserisci non viene inviato da nessuna parte. Codice e dati: <a href="https://github.com/SimulationLabIndustry4-0/throughput-transformer">repository</a>.</span></p>
+</div></header>
+<nav class="toc"><div class="wrap">
+  <a href="#problem"><span lang="en">1 The problem</span><span lang="it">1 Il problema</span></a>
+  <a href="#idea"><span lang="en">2 The idea</span><span lang="it">2 L'idea</span></a>
+  <a href="#card"><span lang="en">3 The station card</span><span lang="it">3 La scheda</span></a>
+  <a href="#attention"><span lang="en">4 Attention</span><span lang="it">4 L'attenzione</span></a>
+  <a href="#number"><span lang="en">5 The number</span><span lang="it">5 Il numero</span></a>
+  <a href="#check"><span lang="en">6 Is it right?</span><span lang="it">6 È giusto?</span></a>
+</div></nav>
+<main class="wrap explain">
+
+<!-- ================================================================ 1 -->
+<section id="problem">
+  <h2><span class="stepno">1</span><span><span lang="en">The problem: how many parts per hour does a line make?</span><span lang="it">Il problema: quanti pezzi all'ora fa una linea?</span></span></h2>
+  <p lang="en">Take a line of four stations with a small buffer between one and the next. If every station always took the same time, the answer would be easy: the line would run at the pace of its slowest station, the <b>bottleneck</b>. In a real line the times change from one part to the next, and two kinds of stop appear. When a station slows down, the buffer after it empties and the next station has nothing to work on: it is <b>starved</b>. When the downstream station slows down, the buffer fills up, and the station upstream finishes its part with nowhere to put it: it is <b>blocked</b>.</p>
+  <p lang="it">Prendi una linea di quattro stazioni con un piccolo buffer fra una e l'altra. Se ogni stazione impiegasse sempre lo stesso tempo, la risposta sarebbe facile: la linea andrebbe al passo della stazione più lenta, il <b>collo di bottiglia</b>. In una linea vera i tempi cambiano da un pezzo all'altro, e compaiono due tipi di fermo. Quando una stazione rallenta, il buffer che la segue si svuota e la stazione dopo resta senza pezzi: è ferma <b>per fame</b>. Quando rallenta la stazione a valle, il buffer si riempie e chi sta a monte finisce il pezzo ma non ha dove posarlo: è ferma <b>per blocco</b>.</p>
+  <p lang="en">The animation below is a small but real simulation, running in your browser. Station 3 is the slowest (10 minutes per part on average, the others 8 to 9), so on its own it would make 6 parts per hour. Watch how much the whole line makes, and try changing the buffers.</p>
+  <p lang="it">L'animazione qui sotto è una piccola simulazione vera, che gira nel tuo browser. La stazione 3 è la più lenta (in media 10 minuti a pezzo, le altre fra 8 e 9) e da sola farebbe 6 pezzi all'ora. Guarda quanto produce la linea intera, e prova a cambiare i buffer.</p>
+  <figure class="fig" id="linesim">
+    <div id="linesim-svg"></div>
+    <div class="legend"><span><i class="lg-work"></i><span lang="en">working</span><span lang="it">lavora</span></span><span><i class="lg-starve"></i><span lang="en">starved</span><span lang="it">ferma per fame</span></span><span><i class="lg-block"></i><span lang="en">blocked</span><span lang="it">ferma per blocco</span></span></div>
+    <div class="ctl">
+      <button type="button" id="ls-play"></button>
+      <label><span lang="en">Buffer between stations</span><span lang="it">Buffer fra le stazioni</span> <select id="ls-buf"><option>0</option><option selected>1</option><option>2</option><option>5</option><option>10</option></select></label>
+      <label><span lang="en">Speed</span><span lang="it">Velocità</span> <select id="ls-speed"><option value="1" data-i18n="how.speed1">normal</option><option value="25" data-i18n="how.speed25">fast (×25)</option></select></label>
+    </div>
+    <p class="ctl" id="ls-stats" aria-live="off"></p>
+    <figcaption class="small"><span lang="en">Each station takes a random time for each part (mean 8, 9, 10 and 8.5 minutes, SCV 0.5). The first station always has material, the last can always unload. The bars under each station show how it has spent its time so far. The throughput settles after a few hundred parts: use the fast speed.</span><span lang="it">Ogni stazione impiega un tempo casuale per ogni pezzo (in media 8, 9, 10 e 8,5 minuti, SCV 0,5). La prima stazione ha sempre materiale, l'ultima può sempre scaricare. Le barre sotto ogni stazione mostrano come ha passato il tempo finora. Il throughput si assesta dopo qualche centinaio di pezzi: usa la velocità alta.</span></figcaption>
+  </figure>
+  <p lang="en">How much the line loses against its bottleneck depends on all the stations together: their mean times, how much those times vary, the size of the buffers, and even the order of the stations. For a few machines with simple times there are exact formulas. For longer lines there are approximate methods, the decompositions, which split the line into pairs of machines. They work well on short lines, and their error grows as the line gets longer. Simulation always works: the computer runs the line for hundreds of thousands of parts and counts those that come out. It takes time, though, and if you have to compare a thousand buffer layouts you have to run it a thousand times.</p>
+  <p lang="it">Quanto la linea perde rispetto al collo di bottiglia dipende da tutte le stazioni insieme: dai tempi medi, da quanto variano, dalla grandezza dei buffer e perfino dall'ordine delle stazioni. Per poche macchine con tempi semplici esistono formule esatte. Per le linee più lunghe ci sono metodi approssimati, le decomposizioni, che spezzano la linea in coppie di macchine. Vanno bene sulle linee corte, e il loro errore cresce con la lunghezza della linea. La simulazione funziona sempre: il computer fa girare la linea per centinaia di migliaia di pezzi e conta quelli che escono. Però richiede tempo, e se devi confrontare mille disposizioni dei buffer la devi ripetere mille volte.</p>
+</section>
+
+<!-- ================================================================ 2 -->
+<section id="idea">
+  <h2><span class="stepno">2</span><span><span lang="en">The idea: an apprentice who has seen 1.7 million lines</span><span lang="it">L'idea: un apprendista che ha visto 1,7 milioni di linee</span></span></h2>
+  <div class="analogy">
+    <p lang="en">A shift supervisor with thirty years on the floor looks at a line and says "about fifty parts an hour", without doing any arithmetic. They have seen many lines and remember how they behave. The model learns in the same way, from far more examples than a person could ever see.</p>
+    <p lang="it">Un capoturno con trent'anni di reparto guarda una linea e dice "una cinquantina di pezzi l'ora", senza fare conti. Ha visto tante linee e ricorda come si comportano. Il modello impara allo stesso modo, con molti più esempi di quanti una persona possa vederne in una vita.</p>
+  </div>
+  <p lang="en">We generated 1,721,926 different lines on the computer, with 2 to 60 stations: lines with finite buffers, lines with CONWIP cards, lines with machines that break down, and many shapes of processing time. Each line was simulated and its throughput measured. That throughput is the right answer for that example. (A CONWIP line gives one example for each number of cards, so the examples are 2,919,012 in all.)</p>
+  <p lang="it">Abbiamo generato al computer 1.721.926 linee diverse, da 2 a 60 stazioni: linee con buffer finiti, linee con cartellini CONWIP, linee con macchine che si guastano, e tante forme diverse dei tempi di lavorazione. Ogni linea è stata simulata e ne è stato misurato il throughput, che è la risposta giusta per quell'esempio. (Una linea CONWIP fornisce un esempio per ogni numero di cartellini, così gli esempi sono 2.919.012 in tutto.)</p>
+  <figure class="fig">
+    <svg viewBox="0 0 400 266" role="img" aria-labelledby="fig2t"><title id="fig2t" data-i18n="svg.fig2">Training loop</title>
+      <defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="sv-arrowhead" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+      <rect class="sv-gl" x="10" y="14" width="170" height="58" rx="6"/>
+      <text class="sv-bold" x="95" y="38" text-anchor="middle" lang="en">Simulator</text><text class="sv-bold" x="95" y="38" text-anchor="middle" lang="it">Simulatore</text>
+      <text class="sv-small" x="95" y="58" text-anchor="middle" lang="en">exact and fast</text><text class="sv-small" x="95" y="58" text-anchor="middle" lang="it">esatto e veloce</text>
+      <rect class="sv-box" x="220" y="14" width="170" height="58" rx="6"/>
+      <text class="sv-bold" x="305" y="38" text-anchor="middle" lang="en">1.7 million lines</text><text class="sv-bold" x="305" y="38" text-anchor="middle" lang="it">1,7 milioni di linee</text>
+      <text class="sv-small" x="305" y="58" text-anchor="middle" lang="en">each with its throughput</text><text class="sv-small" x="305" y="58" text-anchor="middle" lang="it">ognuna con il suo throughput</text>
+      <line class="sv-line" x1="180" y1="43" x2="218" y2="43" marker-end="url(#ah2)"/>
+      <rect class="sv-st" x="10" y="150" width="170" height="58" rx="6"/>
+      <text class="sv-bold" x="95" y="174" text-anchor="middle" lang="en">Model</text><text class="sv-bold" x="95" y="174" text-anchor="middle" lang="it">Modello</text>
+      <text class="sv-small" x="95" y="194" text-anchor="middle" lang="en">makes its guess</text><text class="sv-small" x="95" y="194" text-anchor="middle" lang="it">fa la sua stima</text>
+      <rect class="sv-box" x="220" y="150" width="170" height="58" rx="6"/>
+      <text class="sv-bold" x="305" y="174" text-anchor="middle" lang="en">Comparison</text><text class="sv-bold" x="305" y="174" text-anchor="middle" lang="it">Confronto</text>
+      <text class="sv-small" x="305" y="194" text-anchor="middle" lang="en">guess against true answer</text><text class="sv-small" x="305" y="194" text-anchor="middle" lang="it">stima contro risposta vera</text>
+      <path class="sv-line" d="M262,72 V110 H95 V148" marker-end="url(#ah2)"/>
+      <text class="sv-small" x="178" y="103" text-anchor="middle" lang="en">the line</text><text class="sv-small" x="178" y="103" text-anchor="middle" lang="it">la linea</text>
+      <path class="sv-line" d="M350,72 V148" marker-end="url(#ah2)"/>
+      <text class="sv-small" x="344" y="132" text-anchor="end" lang="en">true answer</text><text class="sv-small" x="344" y="132" text-anchor="end" lang="it">risposta vera</text>
+      <line class="sv-line" x1="180" y1="179" x2="218" y2="179" marker-end="url(#ah2)"/>
+      <text class="sv-small" x="199" y="171" text-anchor="middle" lang="en">guess</text><text class="sv-small" x="199" y="171" text-anchor="middle" lang="it">stima</text>
+      <path class="sv-line sv-flow" d="M305,208 V238 H95 V211" marker-end="url(#ah2)"/>
+      <text class="sv-small" x="200" y="258" text-anchor="middle" lang="en">small correction, repeated 360,000 times</text><text class="sv-small" x="200" y="258" text-anchor="middle" lang="it">piccola correzione, ripetuta 360.000 volte</text>
+    </svg>
+    <figcaption class="small"><span lang="en">Training: the model guesses, the guess is compared with the simulated throughput, and the model is corrected a little. Then the next group of examples.</span><span lang="it">L'addestramento: il modello stima, la stima viene confrontata con il throughput simulato e il modello viene corretto di poco. Poi si passa al gruppo di esempi successivo.</span></figcaption>
+  </figure>
+  <p lang="en">At the start the model guesses at random. For each group of examples it compares its guesses with the right answers and adjusts its internal settings a little. These settings are 3.4 million numbers, called parameters. After 360,000 corrections, about four hours on one graphics card, the guesses are accurate. From then on the model answers in a fraction of a second, with no simulation.</p>
+  <p lang="it">All'inizio il modello tira a indovinare. A ogni gruppo di esempi confronta le sue stime con le risposte giuste e ritocca di poco le sue regolazioni interne: 3,4 milioni di numeri, che si chiamano parametri. Dopo 360.000 correzioni, circa quattro ore su una scheda grafica, le stime sono diventate precise. Da quel momento il modello risponde in una frazione di secondo, senza simulare.</p>
+  <div class="keypoint">
+    <p lang="en">What the model has learned holds for lines like the ones it has seen. That is why the estimator warns you when a line leaves the training range: very long lines, very large buffers, unusual shapes.</p>
+    <p lang="it">Quello che il modello ha imparato vale per linee simili a quelle che ha visto. Per questo lo stimatore avvisa quando una linea esce dal campo di addestramento: linee molto lunghe, buffer molto grandi, forme insolite.</p>
+  </div>
+</section>
+
+<!-- ================================================================ 3 -->
+<section id="card">
+  <h2><span class="stepno">3</span><span><span lang="en">Each station gets a card (the token)</span><span lang="it">La scheda di ogni stazione (il token)</span></span></h2>
+  <p lang="en">To learn from millions of different lines, the model needs every station described in the same format, whatever its processing times look like. So each station becomes a card of 25 numbers. Specialists call it a <b>token</b>, the name language models give to the words of a sentence: here the sentence is the line and each word is a station.</p>
+  <p lang="it">Per imparare da milioni di linee diverse, il modello ha bisogno che ogni stazione sia descritta nello stesso formato, qualunque sia la forma dei suoi tempi. Così ogni stazione diventa una scheda di 25 numeri. Gli addetti ai lavori la chiamano <b>token</b>, il nome che i modelli linguistici danno alle parole di una frase: qui la frase è la linea e ogni parola è una stazione.</p>
+  <div class="analogy">
+    <p lang="en">Sixteen of the numbers describe how the times vary. Picture timing many parts at the station, dividing each time by the average, and lining the times up from shortest to longest, like pupils lined up by height. Then read sixteen times at regular intervals along the line. From those sixteen numbers you can tell at once whether the station is steady, whether it has the odd very long part, or whether its parts fall into two groups.</p>
+    <p lang="it">Sedici numeri raccontano come variano i tempi. Immagina di cronometrare tanti pezzi alla stazione, dividere ogni tempo per la media e mettere i tempi in fila dal più corto al più lungo, come gli alunni di una classe in fila per altezza. Poi leggi sedici tempi a intervalli regolari lungo la fila. Da quei sedici numeri si capisce subito se la stazione è regolare, se ogni tanto ha un pezzo lunghissimo o se i suoi pezzi si dividono in due gruppi.</p>
+  </div>
+  <figure class="fig">
+<svg viewBox="0 0 400 344" role="img" aria-labelledby="fig3t"><title id="fig3t" data-i18n="svg.fig3">16 quantiles of three stations</title>
+<text class="sv-bold" x="8" y="20" lang="it">A: tempi regolari (gamma)</text><text class="sv-bold" x="8" y="20" lang="en">A: regular times (gamma)</text>
+<line class="sv-guide" x1="40" x2="392" y1="98" y2="98"/>
+<line class="sv-guide" x1="40" x2="392" y1="76.8" y2="76.8" stroke-dasharray="4 3"/>
+<text class="sv-small" x="34" y="80.8" text-anchor="end">1</text><text class="sv-small" x="34" y="102" text-anchor="end">0</text><text class="sv-small" x="34" y="38.4" text-anchor="end">3</text>
+<line class="sv-guide" x1="52.0" x2="52.0" y1="98" y2="94.0"/><circle class="sv-acc" cx="52.0" cy="94.0" r="4"/>
+<line class="sv-guide" x1="74.5" x2="74.5" y1="98" y2="91.3"/><circle class="sv-acc" cx="74.5" cy="91.3" r="4"/>
+<line class="sv-guide" x1="97.0" x2="97.0" y1="98" y2="89.3"/><circle class="sv-acc" cx="97.0" cy="89.3" r="4"/>
+<line class="sv-guide" x1="119.5" x2="119.5" y1="98" y2="87.4"/><circle class="sv-acc" cx="119.5" cy="87.4" r="4"/>
+<line class="sv-guide" x1="142.0" x2="142.0" y1="98" y2="85.7"/><circle class="sv-acc" cx="142.0" cy="85.7" r="4"/>
+<line class="sv-guide" x1="164.5" x2="164.5" y1="98" y2="84.0"/><circle class="sv-acc" cx="164.5" cy="84.0" r="4"/>
+<line class="sv-guide" x1="187.0" x2="187.0" y1="98" y2="82.2"/><circle class="sv-acc" cx="187.0" cy="82.2" r="4"/>
+<line class="sv-guide" x1="209.5" x2="209.5" y1="98" y2="80.4"/><circle class="sv-acc" cx="209.5" cy="80.4" r="4"/>
+<line class="sv-guide" x1="232.0" x2="232.0" y1="98" y2="78.5"/><circle class="sv-acc" cx="232.0" cy="78.5" r="4"/>
+<line class="sv-guide" x1="254.5" x2="254.5" y1="98" y2="76.4"/><circle class="sv-acc" cx="254.5" cy="76.4" r="4"/>
+<line class="sv-guide" x1="277.0" x2="277.0" y1="98" y2="74.1"/><circle class="sv-acc" cx="277.0" cy="74.1" r="4"/>
+<line class="sv-guide" x1="299.5" x2="299.5" y1="98" y2="71.5"/><circle class="sv-acc" cx="299.5" cy="71.5" r="4"/>
+<line class="sv-guide" x1="322.0" x2="322.0" y1="98" y2="68.3"/><circle class="sv-acc" cx="322.0" cy="68.3" r="4"/>
+<line class="sv-guide" x1="344.5" x2="344.5" y1="98" y2="64.2"/><circle class="sv-acc" cx="344.5" cy="64.2" r="4"/>
+<line class="sv-guide" x1="367.0" x2="367.0" y1="98" y2="58.3"/><circle class="sv-acc" cx="367.0" cy="58.3" r="4"/>
+<line class="sv-guide" x1="389.5" x2="389.5" y1="98" y2="46.3"/><circle class="sv-acc" cx="389.5" cy="46.3" r="4"/>
+<text class="sv-bold" x="8" y="128" lang="it">B: 80% pezzi normali, 20% lunghi il triplo</text><text class="sv-bold" x="8" y="128" lang="en">B: 80% normal parts, 20% three times longer</text>
+<line class="sv-guide" x1="40" x2="392" y1="206" y2="206"/>
+<line class="sv-guide" x1="40" x2="392" y1="184.8" y2="184.8" stroke-dasharray="4 3"/>
+<text class="sv-small" x="34" y="188.8" text-anchor="end">1</text><text class="sv-small" x="34" y="210" text-anchor="end">0</text><text class="sv-small" x="34" y="146.4" text-anchor="end">3</text>
+<line class="sv-guide" x1="52.0" x2="52.0" y1="206" y2="196.3"/><circle class="sv-acc" cx="52.0" cy="196.3" r="4"/>
+<line class="sv-guide" x1="74.5" x2="74.5" y1="206" y2="194.7"/><circle class="sv-acc" cx="74.5" cy="194.7" r="4"/>
+<line class="sv-guide" x1="97.0" x2="97.0" y1="206" y2="193.8"/><circle class="sv-acc" cx="97.0" cy="193.8" r="4"/>
+<line class="sv-guide" x1="119.5" x2="119.5" y1="206" y2="193.0"/><circle class="sv-acc" cx="119.5" cy="193.0" r="4"/>
+<line class="sv-guide" x1="142.0" x2="142.0" y1="206" y2="192.4"/><circle class="sv-acc" cx="142.0" cy="192.4" r="4"/>
+<line class="sv-guide" x1="164.5" x2="164.5" y1="206" y2="191.7"/><circle class="sv-acc" cx="164.5" cy="191.7" r="4"/>
+<line class="sv-guide" x1="187.0" x2="187.0" y1="206" y2="191.1"/><circle class="sv-acc" cx="187.0" cy="191.1" r="4"/>
+<line class="sv-guide" x1="209.5" x2="209.5" y1="206" y2="190.4"/><circle class="sv-acc" cx="209.5" cy="190.4" r="4"/>
+<line class="sv-guide" x1="232.0" x2="232.0" y1="206" y2="189.6"/><circle class="sv-acc" cx="232.0" cy="189.6" r="4"/>
+<line class="sv-guide" x1="254.5" x2="254.5" y1="206" y2="188.8"/><circle class="sv-acc" cx="254.5" cy="188.8" r="4"/>
+<line class="sv-guide" x1="277.0" x2="277.0" y1="206" y2="187.8"/><circle class="sv-acc" cx="277.0" cy="187.8" r="4"/>
+<line class="sv-guide" x1="299.5" x2="299.5" y1="206" y2="186.5"/><circle class="sv-acc" cx="299.5" cy="186.5" r="4"/>
+<line class="sv-guide" x1="322.0" x2="322.0" y1="206" y2="183.5"/><circle class="sv-acc" cx="322.0" cy="183.5" r="4"/>
+<line class="sv-guide" x1="344.5" x2="344.5" y1="206" y2="168.7"/><circle class="sv-acc" cx="344.5" cy="168.7" r="4"/>
+<line class="sv-guide" x1="367.0" x2="367.0" y1="206" y2="160.5"/><circle class="sv-acc" cx="367.0" cy="160.5" r="4"/>
+<line class="sv-guide" x1="389.5" x2="389.5" y1="206" y2="150.4"/><circle class="sv-acc" cx="389.5" cy="150.4" r="4"/>
+<text class="sv-bold" x="8" y="236" lang="it">C: si guasta sul 5% dei pezzi</text><text class="sv-bold" x="8" y="236" lang="en">C: fails on 5% of the parts</text>
+<line class="sv-guide" x1="40" x2="392" y1="314" y2="314"/>
+<line class="sv-guide" x1="40" x2="392" y1="292.8" y2="292.8" stroke-dasharray="4 3"/>
+<text class="sv-small" x="34" y="296.8" text-anchor="end">1</text><text class="sv-small" x="34" y="318" text-anchor="end">0</text><text class="sv-small" x="34" y="254.4" text-anchor="end">3</text>
+<line class="sv-guide" x1="52.0" x2="52.0" y1="314" y2="297.0"/><circle class="sv-acc" cx="52.0" cy="297.0" r="4"/>
+<line class="sv-guide" x1="74.5" x2="74.5" y1="314" y2="297.0"/><circle class="sv-acc" cx="74.5" cy="297.0" r="4"/>
+<line class="sv-guide" x1="97.0" x2="97.0" y1="314" y2="297.0"/><circle class="sv-acc" cx="97.0" cy="297.0" r="4"/>
+<line class="sv-guide" x1="119.5" x2="119.5" y1="314" y2="297.0"/><circle class="sv-acc" cx="119.5" cy="297.0" r="4"/>
+<line class="sv-guide" x1="142.0" x2="142.0" y1="314" y2="297.0"/><circle class="sv-acc" cx="142.0" cy="297.0" r="4"/>
+<line class="sv-guide" x1="164.5" x2="164.5" y1="314" y2="297.0"/><circle class="sv-acc" cx="164.5" cy="297.0" r="4"/>
+<line class="sv-guide" x1="187.0" x2="187.0" y1="314" y2="297.0"/><circle class="sv-acc" cx="187.0" cy="297.0" r="4"/>
+<line class="sv-guide" x1="209.5" x2="209.5" y1="314" y2="297.0"/><circle class="sv-acc" cx="209.5" cy="297.0" r="4"/>
+<line class="sv-guide" x1="232.0" x2="232.0" y1="314" y2="297.0"/><circle class="sv-acc" cx="232.0" cy="297.0" r="4"/>
+<line class="sv-guide" x1="254.5" x2="254.5" y1="314" y2="297.0"/><circle class="sv-acc" cx="254.5" cy="297.0" r="4"/>
+<line class="sv-guide" x1="277.0" x2="277.0" y1="314" y2="297.0"/><circle class="sv-acc" cx="277.0" cy="297.0" r="4"/>
+<line class="sv-guide" x1="299.5" x2="299.5" y1="314" y2="297.0"/><circle class="sv-acc" cx="299.5" cy="297.0" r="4"/>
+<line class="sv-guide" x1="322.0" x2="322.0" y1="314" y2="297.0"/><circle class="sv-acc" cx="322.0" cy="297.0" r="4"/>
+<line class="sv-guide" x1="344.5" x2="344.5" y1="314" y2="297.0"/><circle class="sv-acc" cx="344.5" cy="297.0" r="4"/>
+<line class="sv-guide" x1="367.0" x2="367.0" y1="314" y2="297.0"/><circle class="sv-acc" cx="367.0" cy="297.0" r="4"/>
+<line class="sv-guide" x1="389.5" x2="389.5" y1="314" y2="246.1"/><circle class="sv-acc" cx="389.5" cy="246.1" r="4"/>
+<text class="sv-small" x="216" y="338" text-anchor="middle" lang="it">i 16 tempi in fila, dal più corto al più lungo (tempo / media)</text>
+<text class="sv-small" x="216" y="338" text-anchor="middle" lang="en">the 16 times in a row, shortest to longest (time / mean)</text>
+</svg>
+    <figcaption class="small"><span lang="en">Three stations with the same mean time. A and B also have the same variability (SCV 0.39), so mean and variance cannot tell them apart. The sixteen points can. In B, 20% of the parts take three times as long as the others. In C the machine breaks down on 5% of the parts, and those parts also take the repair time: fifteen points are equal and the last one jumps.</span><span lang="it">Tre stazioni con lo stesso tempo medio. A e B hanno anche la stessa variabilità (SCV 0,39), quindi media e varianza non le distinguono. I sedici punti sì. In B il 20% dei pezzi richiede tre volte il tempo degli altri. In C la macchina si guasta sul 5% dei pezzi, e quei pezzi richiedono anche il tempo della riparazione: quindici punti sono uguali e l'ultimo salta in alto.</span></figcaption>
+  </figure>
+  <p lang="en">The other nine numbers say how slow the station is compared with the bottleneck, how much its times vary in one figure (the SCV), how large the buffers just before and just after it are, and where it sits in the line. One more card, the global card, describes the line as a whole: how many stations, how many CONWIP cards, which blocking rule.</p>
+  <p lang="it">Gli altri nove numeri dicono quanto è lenta la stazione rispetto al collo di bottiglia, quanto variano i suoi tempi in un solo valore (lo SCV), quanto sono grandi i buffer subito prima e subito dopo, e dove sta nella linea. Una scheda in più, la scheda globale, descrive la linea nel suo insieme: quante stazioni, quanti cartellini CONWIP, quale regola di blocco.</p>
+  <p lang="en">Two stations with the same mean and the same variance can behave differently in a line, and a machine that breaks down is just one more shape. That is why the card keeps the whole shape of the distribution. <a href="index.html#token" data-page>Try it in the token explorer</a>: pick a distribution and watch the sixteen points move.</p>
+  <p lang="it">Due stazioni con la stessa media e la stessa varianza possono comportarsi in modo diverso in linea, e una macchina che si guasta è solo una forma in più. Per questo la scheda conserva tutta la forma della distribuzione. <a href="index.html#token" data-page>Provalo nell'esploratore del token</a>: scegli una distribuzione e guarda come si spostano i sedici punti.</p>
+</section>
+
+<!-- ================================================================ 4 -->
+<section id="attention">
+  <h2><span class="stepno">4</span><span><span lang="en">The heart of the model: attention</span><span lang="it">Il cuore del modello: l'attenzione</span></span></h2>
+  <p lang="en">A card on its own is not enough. The same station performs differently depending on its neighbours. If the next station is slow and the buffer in between is small, it will often be blocked. If the one before is erratic, it will often be starved. So the model has to let the cards talk to each other. It does this with a mechanism called <b>attention</b>.</p>
+  <p lang="it">Una scheda da sola non basta. La stessa stazione rende in modo diverso a seconda di chi ha intorno. Se la stazione dopo è lenta e il buffer in mezzo è piccolo, resterà spesso bloccata. Se quella prima è irregolare, resterà spesso senza pezzi. Il modello deve quindi far parlare le schede fra loro, e lo fa con un meccanismo che si chiama <b>attenzione</b>.</p>
+  <div class="analogy">
+    <p lang="en">Think of a department meeting. Every station leader comes with their card. Each one listens to all the others and decides how much weight to give to each: "the station after me is slow and the buffer in between is small, so it matters a lot to me. The one at the end of the line, much less". Then each leader updates their own card with what they heard. Everybody does this at the same time.</p>
+    <p lang="it">Pensa a una riunione di reparto. Ogni capostazione arriva con la sua scheda. Ciascuno ascolta tutti gli altri e decide quanto peso dare a ognuno: «la stazione dopo di me è lenta e il buffer in mezzo è piccolo, quindi mi interessa molto. Quella in fondo alla linea molto meno». Poi ognuno aggiorna la propria scheda con quello che ha sentito. Tutti lo fanno nello stesso momento.</p>
+  </div>
+  <p lang="en">The model holds this meeting six times in a row. Already in the first round everyone can listen to everyone. From the second round on, the cards also carry what the others heard before, so news about a bottleneck or a tight buffer reaches the whole line.</p>
+  <p lang="it">Il modello tiene questa riunione sei volte di fila. Già al primo giro ognuno può ascoltare tutti. Dal secondo giro le schede portano anche quello che gli altri hanno sentito prima, e così le notizie su un collo di bottiglia o su un buffer stretto arrivano a tutta la linea.</p>
+  <p lang="en">How much a station listens to another depends on two things. The first is learned by the model from the examples and depends on what is written on the cards: how slow or variable a station is, how large its buffers are. The second is fixed by us and is distance: nearby stations count more. In every round there are eight listenings in parallel, called <b>heads</b>, and each one has its own rule for distance. The first concentrates on the stations next door, the last hears almost the whole line equally. This rule is called <b>ALiBi</b>. The global card takes part in every round with no distance penalty, like the line manager who hears everyone and is heard by everyone.</p>
+  <p lang="it">Quanto una stazione ascolta un'altra dipende da due cose. La prima la impara il modello dagli esempi e dipende da quello che c'è scritto sulle schede: quanto è lenta o variabile una stazione, quanto sono grandi i suoi buffer. La seconda è fissata da noi ed è la distanza: chi è vicino conta di più. In ogni giro ci sono otto ascolti in parallelo, che si chiamano <b>teste</b>, e ognuno ha la sua regola sulla distanza. Il primo si concentra sulle stazioni accanto, l'ultimo sente quasi allo stesso modo tutta la linea. Questa regola si chiama <b>ALiBi</b>. La scheda globale partecipa a ogni giro senza penalità di distanza, come il responsabile di linea che sente tutti ed è sentito da tutti.</p>
+  <figure class="fig" id="attfig">
+    <div id="att-svg"></div>
+    <figcaption class="small"><span lang="en">Tap a station to see how much distance alone weighs when it listens to the others, for three of the eight heads (bar height: 1 for the station itself). The real weight also depends on the content of the cards, which the model has learned. Here we show only the part due to distance.</span><span lang="it">Tocca una stazione per vedere quanto pesa la sola distanza quando ascolta le altre, per tre delle otto teste (altezza della barra: 1 per la stazione stessa). Il peso vero dipende anche dal contenuto delle schede, che il modello ha imparato. Qui si vede solo la parte dovuta alla distanza.</span></figcaption>
+  </figure>
+  <p lang="en">How much does attention matter? Without it, the error on lines with finite buffers becomes more than ten times larger. The numbers are on the page <a href="why.html" data-page>why it works so well</a>.</p>
+  <p lang="it">Quanto conta l'attenzione? Senza, l'errore sulle linee con buffer finiti diventa più di dieci volte più grande. I numeri sono nella pagina <a href="why.html" data-page>perché funziona così bene</a>.</p>
+</section>
+
+<!-- ================================================================ 5 -->
+<section id="number">
+  <h2><span class="stepno">5</span><span><span lang="en">From the cards to one number</span><span lang="it">Dalle schede a un numero</span></span></h2>
+  <p lang="en">After the sixth round each card describes its station and also the role the station plays in the line. The model averages the station cards, puts the average next to the global card, and passes both to a small final network. Out comes a single number between 0 and 1: the fraction of the bottleneck's pace that the line manages to keep.</p>
+  <p lang="it">Dopo il sesto giro ogni scheda descrive la sua stazione e anche il ruolo che la stazione ha nella linea. Il modello fa la media delle schede delle stazioni, la mette accanto alla scheda globale e passa le due a una piccola rete finale. Ne esce un solo numero fra 0 e 1: la frazione del ritmo del collo di bottiglia che la linea riesce a tenere.</p>
+  <figure class="fig">
+    <svg viewBox="0 0 400 312" role="img" aria-labelledby="fig5t"><title id="fig5t" data-i18n="svg.fig5">From the station cards to the throughput</title>
+      <defs><marker id="ah5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="sv-arrowhead" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+      <text class="sv-small" x="200" y="16" text-anchor="middle" lang="en">station cards after six rounds</text><text class="sv-small" x="200" y="16" text-anchor="middle" lang="it">schede delle stazioni dopo sei giri</text>
+      <g>
+        <rect class="sv-st" x="30" y="26" width="48" height="36" rx="4"/><text class="sv-bold" x="54" y="49" text-anchor="middle">1</text>
+        <rect class="sv-st" x="86" y="26" width="48" height="36" rx="4"/><text class="sv-bold" x="110" y="49" text-anchor="middle">2</text>
+        <rect class="sv-st" x="142" y="26" width="48" height="36" rx="4"/><text class="sv-bold" x="166" y="49" text-anchor="middle">3</text>
+        <rect class="sv-st" x="198" y="26" width="48" height="36" rx="4"/><text class="sv-bold" x="222" y="49" text-anchor="middle">4</text>
+        <rect class="sv-st" x="254" y="26" width="48" height="36" rx="4"/><text class="sv-bold" x="278" y="49" text-anchor="middle">…</text>
+        <rect class="sv-st" x="310" y="26" width="48" height="36" rx="4"/><text class="sv-bold" x="334" y="49" text-anchor="middle">K</text>
+      </g>
+      <path class="sv-guide" d="M54,62 L120,110 M110,62 L125,110 M166,62 L130,110 M222,62 L135,110 M278,62 L140,110 M334,62 L145,110"/>
+      <rect class="sv-box" x="50" y="110" width="160" height="44" rx="6"/>
+      <text class="sv-bold" x="130" y="137" text-anchor="middle" lang="en">average</text><text class="sv-bold" x="130" y="137" text-anchor="middle" lang="it">media</text>
+      <rect class="sv-gl" x="230" y="110" width="140" height="44" rx="6"/>
+      <text class="sv-bold" x="300" y="137" text-anchor="middle" lang="en">global card</text><text class="sv-bold" x="300" y="137" text-anchor="middle" lang="it">scheda globale</text>
+      <line class="sv-line" x1="140" y1="154" x2="178" y2="188" marker-end="url(#ah5)"/>
+      <line class="sv-line" x1="290" y1="154" x2="240" y2="188" marker-end="url(#ah5)"/>
+      <rect class="sv-box" x="100" y="190" width="200" height="44" rx="6"/>
+      <text class="sv-bold" x="200" y="217" text-anchor="middle" lang="en">small final network</text><text class="sv-bold" x="200" y="217" text-anchor="middle" lang="it">piccola rete finale</text>
+      <line class="sv-line" x1="200" y1="234" x2="200" y2="256" marker-end="url(#ah5)"/>
+      <text class="sv-big" x="200" y="284" text-anchor="middle" lang="en">0.85</text><text class="sv-big" x="200" y="284" text-anchor="middle" lang="it">0,85</text>
+      <text class="sv-small" x="200" y="304" text-anchor="middle" lang="en">fraction of the bottleneck's pace</text><text class="sv-small" x="200" y="304" text-anchor="middle" lang="it">frazione del ritmo del collo di bottiglia</text>
+    </svg>
+  </figure>
+  <div class="keypoint">
+    <p lang="en">An example. If the bottleneck takes 10 minutes per part on average, on its own it would make 6 parts per hour. If the model says 0.85, the line makes 0.85 × 6 = 5.1 parts per hour.</p>
+    <p lang="it">Un esempio. Se il collo di bottiglia impiega in media 10 minuti a pezzo, da solo farebbe 6 pezzi all'ora. Se il modello dice 0,85, la linea ne fa 0,85 × 6 = 5,1 all'ora.</p>
+  </div>
+  <p lang="en">The networks are actually two: the same model trained twice, starting from different random numbers (two seeds). The estimator shows the average of the two estimates and warns you when they disagree. The model gives no estimate of its own error (the paper, Section 7), and the disagreement is a weak signal, not a confidence interval. When in doubt, simulate.</p>
+  <p lang="it">Le reti in realtà sono due: lo stesso modello allenato due volte, partendo da numeri casuali diversi (due semi). Lo stimatore mostra la media delle due stime e avvisa quando non sono d'accordo. Il modello non dà una stima del proprio errore (l'articolo, Sez. 7), e il disaccordo è un segnale debole, non un intervallo di confidenza. Nel dubbio, simula.</p>
+</section>
+
+<!-- ================================================================ 6 -->
+<section id="check">
+  <h2><span class="stepno">6</span><span><span lang="en">How do we know it is right?</span><span lang="it">Come sappiamo che è giusto?</span></span></h2>
+  <p lang="en">We set aside lines the model has never seen, generated separately, and simulated each of them 20 times, four times more than the training examples. Then we compared the model's estimates with these throughputs.</p>
+  <p lang="it">Abbiamo messo da parte linee che il modello non ha mai visto, generate a parte, e le abbiamo simulate 20 volte ciascuna, quattro volte più degli esempi di addestramento. Poi abbiamo confrontato le stime del modello con questi throughput.</p>
+  <p lang="en">On general lines of 2 to 40 stations the mean error is between 0.054% and 0.061%. On a line that makes 100 parts per hour, that means being off by about 6 parts every 100 hours. Simulation has its own uncertainty too: with 20 replications, even a perfect model would show an apparent error of about 0.03%, the <b>noise floor</b>. On these lines the model stays below twice that floor. Among these lines it is least accurate on BAS lines of 21 to 40 stations, at 0.11%. On test lines that mix all kinds of line, with unreliable machines and up to 80 stations, the error is about 0.2%.</p>
+  <p lang="it">Sulle linee generali da 2 a 40 stazioni l'errore medio sta fra lo 0,054% e lo 0,061%. Su una linea che fa 100 pezzi all'ora vuol dire sbagliare di circa 6 pezzi ogni 100 ore. Anche la simulazione ha una sua incertezza: con 20 repliche, perfino un modello perfetto mostrerebbe un errore apparente di circa lo 0,03%, il <b>pavimento del rumore</b>. Su queste linee il modello resta sotto il doppio di quel pavimento. Fra queste linee è meno preciso sulle linee BAS da 21 a 40 stazioni, con lo 0,11%. Sulle linee di prova che mescolano tutti i tipi di linea, con macchine inaffidabili e fino a 80 stazioni, l'errore è circa lo 0,2%.</p>
+  <figure class="fig">
+    <div id="err-svg"></div>
+    <div class="legend"><span><i class="lg-work"></i><span lang="en">model error</span><span lang="it">errore del modello</span></span><span><i class="lg-floor"></i><span lang="en">noise floor of the simulation</span><span lang="it">pavimento del rumore della simulazione</span></span></div>
+    <figcaption class="small"><span lang="en">Mean absolute percentage error of the final model on lines never seen in training, by number of stations (the paper, Table 1). General lines like these reach 40 stations in training, lines with unreliable machines 60.</span><span lang="it">Errore percentuale assoluto medio del modello finale su linee mai viste in addestramento, per numero di stazioni (l'articolo, Tab. 1). In addestramento le linee generali come queste arrivano a 40 stazioni, quelle con macchine inaffidabili a 60.</span></figcaption>
+  </figure>
+  <p lang="en">On general lines longer than those of training the error grows: 0.077% at 41 to 80 stations and 0.137% at 81 to 100. On 500 transfer lines of 3 to 80 machines that break down, kept aside for this test, the error of the model is 0.16%, against 4.70% for the DDX decomposition and 4.12% for the MFM decomposition. On a grid of 98 three-machine lines the decompositions remain more accurate. In nearly all of those lines one machine has an efficiency below 0.6, outside the training range.</p>
+  <p lang="it">Sulle linee generali più lunghe di quelle di addestramento l'errore cresce: 0,077% da 41 a 80 stazioni e 0,137% da 81 a 100. Su 500 transfer line da 3 a 80 macchine che si guastano, tenute da parte per questa prova, l'errore del modello è lo 0,16%, contro il 4,70% della decomposizione DDX e il 4,12% della decomposizione MFM. Su una griglia di 98 linee di tre macchine le decomposizioni restano più precise. In quasi tutte quelle linee una macchina ha un'efficienza sotto 0,6, fuori dal campo di addestramento.</p>
+  <p lang="en">Finally, the estimator has a button that simulates your line in your own browser: if you do not trust an estimate you can compare it with a simulation, which usually takes from a few seconds to a minute.</p>
+  <p lang="it">Infine, lo stimatore ha un pulsante che simula la tua linea nel tuo stesso browser: se non ti fidi di una stima, puoi confrontarla con una simulazione, di solito in un tempo fra pochi secondi e un minuto.</p>
+  <p class="nextlink"><a href="why.html" data-page><span lang="en">Next: why it works so well, and whether other networks could do it →</span><span lang="it">Avanti: perché funziona così bene, e se si poteva fare con altre reti →</span></a></p>
+  <p class="nextlink"><a href="index.html#estimator" data-page><span lang="en">Or go straight to the estimator →</span><span lang="it">Oppure vai subito allo stimatore →</span></a></p>
+</section>
+</main>
+<footer><div class="wrap">
+  <span lang="en">Line Throughput Transformer. Numbers from the paper. <a href="ARXIV_URL">Paper</a> · <a href="https://github.com/SimulationLabIndustry4-0/throughput-transformer">Code</a></span>
+  <span lang="it">Transformer per il throughput delle linee. Numeri dall'articolo. <a href="ARXIV_URL">Articolo</a> · <a href="https://github.com/SimulationLabIndustry4-0/throughput-transformer">Codice</a></span>
+</div></footer>
+<script src="js/charts.js"></script>
+<script src="js/how.js"></script>
+</body>
+</html>

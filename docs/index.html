@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-i18n="title.index">Line Throughput Transformer</title>
+<script src="js/i18n.js"></script>
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='6' width='3' height='4' fill='%231f6f78'/%3E%3Crect x='6.5' y='6' width='3' height='4' fill='%231f6f78'/%3E%3Crect x='12' y='6' width='3' height='4' fill='%23b5562b'/%3E%3C/svg%3E">
+</head>
+<body>
+<div class="topbar"><div class="wrap">
+  <nav class="pages" aria-label="pages" data-i18n-attr="aria-label:nav.pages">
+    <a href="index.html" data-page aria-current="page"><span lang="en">Estimator</span><span lang="it">Stimatore</span></a>
+    <a href="how.html" data-page><span lang="en">How it works</span><span lang="it">Come funziona</span></a>
+    <a href="why.html" data-page><span lang="en">Why it works</span><span lang="it">Perché funziona</span></a>
+  </nav>
+  <div class="langsw" role="group" data-i18n-attr="aria-label:lang.label" aria-label="Language">
+    <button type="button" data-setlang="en" aria-pressed="true" title="English">EN</button><button type="button" data-setlang="it" aria-pressed="false" title="Italiano">IT</button>
+  </div>
+</div></div>
+<header class="top"><div class="wrap">
+  <span class="badge"><span lang="en">Preprint</span><span lang="it">Preprint</span></span>
+  <h1><span lang="en">A Transformer that estimates the throughput of serial production lines from the processing-time distribution of each station</span><span lang="it">Un Transformer che stima il throughput delle linee produttive seriali dalla distribuzione del tempo di lavorazione di ogni stazione</span></h1>
+  <p class="byline"><span lang="en">Silvestro Vespoli · Department of Chemical, Materials and Production Engineering, University of Naples Federico II</span><span lang="it">Silvestro Vespoli · Dipartimento di Ingegneria Chimica, dei Materiali e della Produzione Industriale, Università di Napoli Federico II</span></p>
+  <p class="about"><span lang="en">This page runs the model of the paper (<a href="ARXIV_URL">preprint on arXiv</a>) entirely in your browser: nothing you enter is sent anywhere. Code and data: <a href="https://github.com/SimulationLabIndustry4-0/throughput-transformer">repository</a>.</span><span lang="it">Questa pagina esegue il modello dell'articolo (<a href="ARXIV_URL">preprint su arXiv</a>) interamente nel tuo browser: quello che inserisci non viene inviato da nessuna parte. Codice e dati: <a href="https://github.com/SimulationLabIndustry4-0/throughput-transformer">repository</a>.</span></p>
+  <p class="newpages"><span lang="en">New to neural networks? Start from <a href="how.html" data-page>how it works, explained simply</a>, then <a href="why.html" data-page>why it works so well</a>.</span><span lang="it">Non hai mai visto una rete neurale? Comincia da <a href="how.html" data-page>come funziona, spiegato semplice</a>, poi <a href="why.html" data-page>perché funziona così bene</a>.</span></p>
+</div></header>
+<nav class="toc"><div class="wrap">
+  <a href="#what"><span lang="en">What it estimates</span><span lang="it">Cosa stima</span></a><a href="#token"><span lang="en">The station token</span><span lang="it">Il token di stazione</span></a><a href="#line"><span lang="en">From line to sequence</span><span lang="it">Dalla linea alla sequenza</span></a>
+  <a href="#estimator"><span lang="en">Estimator</span><span lang="it">Stimatore</span></a><a href="#accuracy"><span lang="en">Accuracy</span><span lang="it">Accuratezza</span></a><a href="#limits"><span lang="en">Limits</span><span lang="it">Limiti</span></a>
+</div></nav>
+<main class="wrap">
+
+<section id="what">
+  <h2><span lang="en">What the model estimates</span><span lang="it">Che cosa stima il modello</span></h2>
+  <p class="lead" lang="en">Given a serial line described station by station, the model returns its long-run <b>throughput</b> (TH): parts per unit of time leaving the last station. It reads the whole processing-time distribution of each station, not only its mean and variance, and the buffers between stations.</p>
+  <p lang="en">On new general lines of up to 40 stations its mean error is about 0.06%, and among these lines it is least accurate on BAS lines of 21 to 40 stations, at 0.11%. On new lines with unreliable machines and up to 80 stations it is about 0.2%. On new transfer lines of up to 80 machines it is 0.16%, against more than 4% for two decomposition methods (the paper, Sections 5.2 and 5.4).</p>
+  <p class="lead" lang="it">Data una linea seriale descritta stazione per stazione, il modello restituisce il suo <b>throughput</b> (TH) di regime: i pezzi per unità di tempo che escono dall'ultima stazione. Legge l'intera distribuzione del tempo di lavorazione di ogni stazione, oltre a media e varianza, e i buffer fra le stazioni.</p>
+  <p lang="it">Sulle linee generali nuove fino a 40 stazioni il suo errore medio è circa lo 0,06%, e fra queste linee è meno preciso sulle linee BAS da 21 a 40 stazioni, con lo 0,11%. Sulle linee nuove con macchine inaffidabili e fino a 80 stazioni è circa lo 0,2%. Sulle transfer line nuove fino a 80 macchine è lo 0,16%, contro più del 4% di due metodi di decomposizione (l'articolo, Sez. 5.2 e 5.4).</p>
+  <div class="cols">
+    <div>
+      <h3><span lang="en">Output</span><span lang="it">Uscita</span></h3>
+      <p lang="en">The network predicts the <b>normalised throughput</b> TH / r<sub>b</sub>, where r<sub>b</sub> = 1 / max<sub>i</sub> E[T<sub>i</sub>] is the rate of the bottleneck, the station with the largest mean time. TH / r<sub>b</sub> lies in (0, 1]. It does not depend on the time unit, and multiplying it by r<sub>b</sub> gives parts per unit of time.</p>
+      <p lang="it">La rete stima il <b>throughput normalizzato</b> TH / r<sub>b</sub>, dove r<sub>b</sub> = 1 / max<sub>i</sub> E[T<sub>i</sub>] è il ritmo del collo di bottiglia, la stazione con il tempo medio più alto. TH / r<sub>b</sub> sta in (0, 1] e non dipende dall'unità di tempo. Moltiplicato per r<sub>b</sub> dà i pezzi per unità di tempo.</p>
+      <p lang="en">The final model of the paper (3.44 million parameters) was trained twice, from two seeds. The site reports the mean of the two networks and warns you when they disagree.</p>
+      <p lang="it">Il modello finale dell'articolo (3,44 milioni di parametri) è stato addestrato due volte, da due semi. Il sito riporta la media delle due reti e avvisa quando non sono d'accordo.</p>
+    </div>
+    <div>
+      <h3><span lang="en">Lines it covers</span><span lang="it">Linee che copre</span></h3>
+      <ul class="tight" lang="en">
+        <li><b>BAS</b>: finite buffers with blocking after service. b = waiting places between two machines (0 = direct hand-over). The first station is never starved, the last is never blocked.</li>
+        <li><b>CONWIP</b>: W cards circulate, buffers unlimited.</li>
+        <li><b>CONWIP + BAS</b>: cards and finite buffers together.</li>
+        <li><b>BBS</b>: blocking before service with capacity N (counting the part on the downstream machine). With unreliable machines this is the transfer line of Gershwin and Schick (1983), whose machines fail only while they work, the line model of the DDX decomposition. Such a machine behaves exactly like a reliable machine whose time per part, c (1 + Bernoulli(p) · Geometric(r)), includes its repairs, as Dallery and Gershwin (1992) note. The paper states this as Proposition 1 and proves it in Appendix A.</li>
+      </ul>
+      <ul class="tight" lang="it">
+        <li><b>BAS</b>: buffer finiti con blocco dopo la lavorazione. b = posti di attesa fra due macchine (0 = passaggio diretto). La prima stazione non resta mai senza pezzi, l'ultima non è mai bloccata.</li>
+        <li><b>CONWIP</b>: circolano W cartellini, buffer illimitati.</li>
+        <li><b>CONWIP + BAS</b>: cartellini e buffer finiti insieme.</li>
+        <li><b>BBS</b>: blocco prima della lavorazione con capacità N (contando il pezzo sulla macchina a valle). Con macchine inaffidabili è la transfer line di Gershwin e Schick (1983), le cui macchine si guastano solo mentre lavorano, il modello di linea della decomposizione DDX. Una macchina così si comporta esattamente come una macchina affidabile il cui tempo per pezzo, c (1 + Bernoulli(p) · Geometrica(r)), comprende le riparazioni, come notano Dallery e Gershwin (1992). L'articolo lo enuncia come Proposizione 1 e lo dimostra nell'Appendice A.</li>
+      </ul>
+      <p lang="en">In training, general lines have 2–40 stations and lines with unreliable machines up to 60. The model was tested up to 100 stations. On general lines the error grows beyond 40 (see <a href="#accuracy">Accuracy</a>).</p>
+      <p lang="it">In addestramento le linee generali hanno da 2 a 40 stazioni e quelle con macchine inaffidabili fino a 60. Il modello è stato provato fino a 100 stazioni. Sulle linee generali l'errore cresce oltre le 40 (vedi <a href="#accuracy">Accuratezza</a>).</p>
+    </div>
+  </div>
+</section>
+
+<section id="token">
+  <h2><span lang="en">How a station becomes a token</span><span lang="it">Come una stazione diventa un token</span></h2>
+  <p class="lead" lang="en">Each station is one token, a vector of 25 numbers. Most of it describes the <i>shape</i> of the processing-time distribution through 16 quantiles of the time divided by its mean.</p>
+  <p class="lead" lang="it">Ogni stazione è un token, un vettore di 25 numeri. La parte più grande descrive la <i>forma</i> della distribuzione del tempo di lavorazione, con 16 quantili del tempo diviso per la sua media.</p>
+  <div class="cols">
+    <div>
+      <ol class="tight" lang="en">
+        <li>Divide the processing time by its mean: X = T / E[T]. Every station then has mean 1, and only the shape is left.</li>
+        <li>Take the 16 quantiles of X at the levels (k + ½)/16, k = 0…15, that is 1/32, 3/32, …, 31/32 (computed on 100,000 samples, as in the training data).</li>
+        <li>The network reads log(1 + quantile), then the ratio t<sub>i</sub>/t<sub>b</sub> of the station mean to the bottleneck mean and log(1 + SCV), where SCV = Var[T]/E[T]<sup>2</sup>.</li>
+        <li>Seven more numbers give the buffers upstream and downstream (log(1 + size) and an "unlimited" flag each) and the position (relative position, first, last).</li>
+      </ol>
+      <ol class="tight" lang="it">
+        <li>Si divide il tempo di lavorazione per la sua media: X = T / E[T]. Così ogni stazione ha media 1 e resta solo la forma.</li>
+        <li>Si prendono i 16 quantili di X ai livelli (k + ½)/16, k = 0…15, cioè 1/32, 3/32, …, 31/32 (calcolati su 100.000 campioni, come nei dati di addestramento).</li>
+        <li>La rete legge log(1 + quantile), poi il rapporto t<sub>i</sub>/t<sub>b</sub> fra la media della stazione e quella del collo di bottiglia, e log(1 + SCV), dove SCV = Var[T]/E[T]<sup>2</sup>.</li>
+        <li>Altri sette numeri descrivono i buffer a monte e a valle (log(1 + dimensione) e un indicatore "illimitato" per ciascuno) e la posizione (posizione relativa, prima, ultima).</li>
+      </ol>
+      <p class="small" lang="en">Unreliable machines need no special treatment: their time per part, c (1 + Bernoulli(p) · Geometric(r)), is one more distribution. Its quantiles sit on atoms: all levels below 1 − p equal c / E[T], the efficiency of the machine.</p>
+      <p class="small" lang="it">Le macchine inaffidabili non richiedono un trattamento speciale: il loro tempo per pezzo, c (1 + Bernoulli(p) · Geometrica(r)), è una distribuzione come le altre. I suoi quantili cadono su valori discreti: tutti i livelli sotto 1 − p valgono c / E[T], l'efficienza della macchina.</p>
+    </div>
+    <div class="card" id="tokexplorer">
+      <div class="toolbar" id="tx-controls"></div>
+      <div class="chart" id="tx-hist"></div>
+      <div class="chart" id="tx-qf"></div>
+      <div id="tx-strip"></div>
+      <div id="tx-msg" class="small"></div>
+    </div>
+  </div>
+</section>
+
+<section id="line">
+  <h2><span lang="en">From a line to a sequence</span><span lang="it">Dalla linea alla sequenza</span></h2>
+  <p lang="en">A line of K stations becomes a sequence of K + 1 tokens: one <b>global token</b> followed by the K station tokens in flow order. The buffer between stations i and i+1 appears in both neighbouring tokens, as the downstream buffer of i and the upstream buffer of i+1.</p>
+  <p lang="it">Una linea di K stazioni diventa una sequenza di K + 1 token: un <b>token globale</b> seguito dai K token delle stazioni nell'ordine del flusso. Il buffer fra le stazioni i e i+1 compare in entrambi i token vicini, come buffer a valle di i e come buffer a monte di i+1.</p>
+  <div class="seqdiag card" id="seqdiag"></div>
+  <div class="cols" style="margin-top:16px">
+    <div>
+      <h3><span lang="en">Global token (8 numbers)</span><span lang="it">Token globale (8 numeri)</span></h3>
+      <table><tbody>
+        <tr><td>log W, W / K, W / W<sub>0</sub></td><td><span lang="en">CONWIP cards (0 without CONWIP)</span><span lang="it">cartellini CONWIP (0 senza CONWIP)</span></td></tr>
+        <tr><td><span lang="en">CONWIP flag</span><span lang="it">indicatore CONWIP</span></td><td><span lang="en">1 if the line has cards</span><span lang="it">1 se la linea ha cartellini</span></td></tr>
+        <tr><td>log K</td><td><span lang="en">number of stations</span><span lang="it">numero di stazioni</span></td></tr>
+        <tr><td>W<sub>0</sub> / K</td><td><span lang="en">W<sub>0</sub> = Σ E[T<sub>i</sub>] / max E[T<sub>i</sub>], the total work of a part along the line, measured in bottleneck times</span><span lang="it">W<sub>0</sub> = Σ E[T<sub>i</sub>] / max E[T<sub>i</sub>], il lavoro totale di un pezzo lungo la linea, misurato in tempi del collo di bottiglia</span></td></tr>
+        <tr><td><span lang="en">finite-buffer flag</span><span lang="it">indicatore buffer finiti</span></td><td><span lang="en">1 if some buffer is finite</span><span lang="it">1 se almeno un buffer è finito</span></td></tr>
+        <tr><td><span lang="en">BBS flag</span><span lang="it">indicatore BBS</span></td><td><span lang="en">1 for blocking before service</span><span lang="it">1 per il blocco prima della lavorazione</span></td></tr>
+      </tbody></table>
+    </div>
+    <div>
+      <h3><span lang="en">The network</span><span lang="it">La rete</span></h3>
+      <p lang="en">Six encoder layers with eight attention heads (width 256) let every station attend to every other one. An ALiBi bias makes attention decay with the distance between stations, and the global token is seen by all. The head reads the global token and the mean of the station outputs and returns 1.05 σ(·) = TH / r<sub>b</sub>.</p>
+      <p lang="it">Sei strati encoder con otto teste di attenzione (larghezza 256) permettono a ogni stazione di prestare attenzione a tutte le altre. Un bias ALiBi fa calare l'attenzione con la distanza fra le stazioni, e il token globale è visto da tutte. La testa finale legge il token globale e la media delle uscite delle stazioni e restituisce 1,05 σ(·) = TH / r<sub>b</sub>.</p>
+      <p class="small" lang="en">Removing attention multiplies the error on BAS lines of 5–20 stations by more than ten: blocking makes the throughput depend on how neighbouring stations interact (the paper, Section 5.3).</p>
+      <p class="small" lang="it">Senza attenzione l'errore sulle linee BAS di 5–20 stazioni diventa più di dieci volte più grande: con il blocco, il throughput dipende da come interagiscono le stazioni vicine (l'articolo, Sez. 5.3).</p>
+    </div>
+  </div>
+  <figure><img src="img/fig_architettura.png" data-i18n-attr="alt:fig.alt" alt="Encoder layer, ALiBi attention bias between stations, regression head and the decay of the eight heads with distance" loading="lazy">
+    <figcaption><span lang="en">Architecture (the paper, Figure 4). (a) One of the six encoder layers. (b) Attention bias of one head: zero to and from the global token g, −m|i−j| between stations, −∞ on padding. (c) The regression head. (d) The decay e<sup>−m|i−j|</sup> of the eight heads.</span><span lang="it">Architettura (l'articolo, Fig. 4, etichette in inglese). (a) Uno dei sei strati encoder. (b) Bias di attenzione di una testa: zero verso e dal token globale g, −m|i−j| fra le stazioni, −∞ sulle posizioni vuote. (c) La testa di regressione. (d) Il decadimento e<sup>−m|i−j|</sup> delle otto teste.</span></figcaption></figure>
+</section>
+
+<section id="estimator">
+  <h2><span lang="en">Estimator</span><span lang="it">Stimatore</span></h2>
+  <p lang="en">Build a line, then press <b>Estimate</b>. Each station takes a distribution family and its parameters, or your own samples (paste numbers or load a CSV with one value per row). Times can be in any unit, as long as all stations use the same one.</p>
+  <p lang="it">Costruisci una linea, poi premi <b>Stima</b>. Per ogni stazione scegli una famiglia di distribuzioni e i suoi parametri, oppure usa i tuoi campioni (incolla i numeri o carica un CSV con un valore per riga). I tempi possono essere in qualsiasi unità, purché sia la stessa per tutte le stazioni.</p>
+  <div class="card">
+    <div class="toolbar">
+      <div class="field"><label for="preset"><span lang="en">Example</span><span lang="it">Esempio</span></label><select id="preset"></select></div>
+      <div class="field"><label for="K"><span lang="en">Stations K</span><span lang="it">Stazioni K</span></label><input id="K" type="number" min="2" max="100" step="1"></div>
+      <div class="field"><label for="mode"><span lang="en">Line type</span><span lang="it">Tipo di linea</span></label><select id="mode">
+        <option value="bas" data-i18n="mode.bas">BAS: finite buffers</option><option value="bbs" data-i18n="mode.bbs">BBS / transfer line</option>
+        <option value="conwip" data-i18n="mode.conwip">CONWIP</option><option value="conwip_bas" data-i18n="mode.conwip_bas">CONWIP + finite buffers</option></select></div>
+      <div class="field" id="Wfield"><label for="W"><span lang="en">Cards W</span><span lang="it">Cartellini W</span></label><input id="W" type="number" min="1" step="1"></div>
+      <div class="field"><label for="unit"><span lang="en">Time unit</span><span lang="it">Unità di tempo</span></label><select id="unit">
+        <option value="min" data-i18n="unit.min">minutes</option><option value="s" data-i18n="unit.s">seconds</option><option value="h" data-i18n="unit.h">hours</option><option value="cycle" data-i18n="unit.cycle">cycles</option><option value="time unit" data-i18n="unit.other">other</option></select></div>
+    </div>
+    <div class="toolbar">
+      <div class="field" id="allbuf"><label for="allbufv" id="allbuflab">Set all buffers</label>
+        <span><input id="allbufv" type="number" min="0" step="1" value="2"> <button id="allbufb"><span lang="en">Apply</span><span lang="it">Applica</span></button></span></div>
+      <div class="field"><label>&nbsp;</label><span><button id="export"><span lang="en">Save line (JSON)</span><span lang="it">Salva linea (JSON)</span></button> <button id="importb"><span lang="en">Load line</span><span lang="it">Carica linea</span></button><input id="importf" type="file" accept=".json,application/json" hidden></span></div>
+    </div>
+    <p class="small" id="presetnote"></p>
+    <div class="stations" id="stations"></div>
+    <div class="toolbar" style="margin-top:14px">
+      <button class="primary" id="go"><span lang="en">Estimate</span><span lang="it">Stima</span></button><span class="sep"></span>
+      <button id="sim"><span lang="en">Verify by simulation</span><span lang="it">Verifica con la simulazione</span></button><span class="sep"></span>
+      <div class="field" style="margin:0"><label for="reps"><span lang="en">Replications</span><span lang="it">Repliche</span></label><select id="reps"><option>3</option><option selected>5</option><option>10</option></select></div>
+    </div>
+    <p class="small" id="modelstatus"></p>
+    <p class="small" lang="en">The network (28 MB, downloaded when the page opens, which the browser may keep in its cache) and the simulation run in this browser. The simulation runs in a background thread, at most 100 stations, about 200,000 parts per replication after a warm-up, and stops after 10 minutes or when you press Stop. It uses the same max-plus recursion and conventions as the training labels, with its own random numbers.</p>
+    <p class="small" lang="it">La rete (28 MB, scaricati all'apertura della pagina, che il browser può conservare nella sua cache) e la simulazione girano in questo browser. La simulazione gira in un thread separato, al massimo 100 stazioni, circa 200.000 pezzi per replica dopo un periodo di warm-up, e si ferma dopo 10 minuti o quando premi Ferma. Usa la stessa ricorsione max-plus e le stesse convenzioni delle etichette di addestramento, con numeri casuali propri.</p>
+  </div>
+  <div class="results" id="results"></div>
+</section>
+
+<section id="accuracy">
+  <h2><span lang="en">Accuracy</span><span lang="it">Accuratezza</span></h2>
+  <p lang="en">Mean absolute percentage error (MAPE) on lines never seen in training, against simulated throughputs, as reported in the paper (Tables 1 and 2). The floor is the error that even a model returning the exact throughput would show, because of the noise of the simulated labels.</p>
+  <p lang="it">Errore percentuale assoluto medio (MAPE) su linee mai viste in addestramento, rispetto ai throughput simulati, come riportato nell'articolo (Tab. 1 e 2). Il pavimento è l'errore che mostrerebbe anche un modello che restituisse il throughput esatto, a causa del rumore delle etichette simulate.</p>
+  <div class="tablewrap"><table id="acc-main"></table></div>
+  <h3><span lang="en">Against analytical methods on the same lines</span><span lang="it">Contro i metodi analitici, sulle stesse linee</span></h3>
+  <div class="tablewrap"><table id="acc-base"></table></div>
+  <ul class="tight small" id="acc-notes"></ul>
+</section>
+
+<section id="limits">
+  <h2><span lang="en">Limits</span><span lang="it">Limiti</span></h2>
+  <ul class="tight" lang="en">
+    <li>Serial lines with one machine per station and one part type, FIFO, the first station never starved (unless CONWIP), the last never blocked. No assembly, disassembly, rework, parallel machines, setups or batches.</li>
+    <li>Processing times are independent across parts and stations. Failures are only those of the transfer-line model (a machine fails only while it works, with geometric repairs), or whatever the pasted samples contain. Failures that can strike a starved or blocked machine are not covered.</li>
+    <li>Training ranges (the paper, Sections 5.1 and 8): general lines of up to 40 stations with buffers of up to 10 places, lines with unreliable machines of up to 60 stations with buffers of up to 40. SCV up to 2.5 for the gamma, lognormal and Weibull families (much higher for unreliable machines). Machine efficiencies r/(r+p) 0.6–0.99 and repair probabilities 0.01–0.5. The site warns when an input leaves the ranges of the training generators, but cannot detect every unusual shape.</li>
+    <li>The uniform family was held out from training on purpose and is offered as an unseen family.</li>
+    <li>The model gives no estimate of its own error (the paper, Section 7). The disagreement between the two seeds is a weak signal, not a confidence interval. When in doubt, simulate.</li>
+    <li>The quantiles of a parametric station come from 100,000 random samples, as in training. This page draws its own samples, so its estimates can differ slightly from those of the paper's code. The difference is larger on lines of unreliable machines, where a quantile near a failure can fall on either side of the jump (the paper, Section 7).</li>
+  </ul>
+  <ul class="tight" lang="it">
+    <li>Linee seriali con una macchina per stazione e un solo tipo di pezzo, FIFO, la prima stazione mai senza pezzi (tranne in CONWIP), l'ultima mai bloccata. Niente assemblaggi, disassemblaggi, rilavorazioni, macchine in parallelo, attrezzaggi o lotti.</li>
+    <li>I tempi di lavorazione sono indipendenti fra pezzi e fra stazioni. I guasti sono solo quelli del modello di transfer line (una macchina si guasta solo mentre lavora, con riparazioni geometriche), oppure quelli contenuti nei campioni incollati. Non sono coperti i guasti che possono colpire una macchina ferma per fame o per blocco.</li>
+    <li>Campo di addestramento (l'articolo, Sez. 5.1 e 8): linee generali fino a 40 stazioni con buffer fino a 10 posti, linee con macchine inaffidabili fino a 60 stazioni con buffer fino a 40. SCV fino a 2,5 per le famiglie gamma, lognormale e Weibull (molto più alto per le macchine inaffidabili). Efficienze delle macchine r/(r+p) 0,6–0,99 e probabilità di riparazione 0,01–0,5. Il sito avvisa quando un dato esce dagli intervalli dei generatori di addestramento, ma non può riconoscere ogni forma insolita.</li>
+    <li>La famiglia uniforme è stata esclusa di proposito dall'addestramento e si può provare come famiglia mai vista.</li>
+    <li>Il modello non dà una stima del proprio errore (l'articolo, Sez. 7). Il disaccordo fra i due semi è un segnale debole, non un intervallo di confidenza. Nel dubbio, simula.</li>
+    <li>I quantili di una stazione parametrica vengono da 100.000 campioni casuali, come in addestramento. Questa pagina estrae i propri campioni, quindi le sue stime possono differire di poco da quelle del codice dell'articolo. La differenza è più grande sulle linee di macchine inaffidabili, dove un quantile vicino a un guasto può cadere da una parte o dall'altra del salto (l'articolo, Sez. 7).</li>
+  </ul>
+</section>
+</main>
+<footer><div class="wrap">
+  <span lang="en">Line Throughput Transformer. Final model of the paper (two seeds), run in your browser with ONNX Runtime Web. The verification simulation also runs in your browser. Estimates are research results, provided without warranty. <a href="ARXIV_URL">Paper</a> · <a href="https://github.com/SimulationLabIndustry4-0/throughput-transformer">Code</a></span>
+  <span lang="it">Transformer per il throughput delle linee. Modello finale dell'articolo (due semi), eseguito nel tuo browser con ONNX Runtime Web. Anche la simulazione di verifica gira nel tuo browser. Le stime sono risultati di ricerca, forniti senza garanzia. <a href="ARXIV_URL">Articolo</a> · <a href="https://github.com/SimulationLabIndustry4-0/throughput-transformer">Codice</a></span>
+</div></footer>
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

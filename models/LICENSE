@@ -1,0 +1,5 @@
+The trained models in this folder (models/seed0.pt, models/seed1.pt) and their ONNX export
+(docs/model/transformer.onnx) are licensed under the Creative Commons Attribution 4.0 International License
+(CC BY 4.0), https://creativecommons.org/licenses/by/4.0/.
+
+Copyright (c) 2026 Silvestro Vespoli. Please cite the paper when you use them (see README.md).
