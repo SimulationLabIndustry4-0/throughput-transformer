@@ -56,7 +56,6 @@ ALL_FAMILIES = TRAIN_FAMILIES + OOD_FAMILIES
 FAM_W = np.array([0.5 if f in OOD_FAMILIES else 1.0 for f in ALL_FAMILIES]); FAM_W = FAM_W / FAM_W.sum()
 GRID_ALPHAS = [round(0.5 + 0.1 * i, 1) for i in range(26)]
 GRID_K = list(range(5, 16))
-ARGS = None
 
 
 # ------------------------------------------------------------------ costruzione delle linee
@@ -240,13 +239,12 @@ def make_line(split, line_id):
 
 # ------------------------------------------------------------------ simulazione
 def run_one(task):
-    split, line_id = task
+    split, line_id, reps = task
     t0 = time.perf_counter()
     L = make_line(split, line_id)
     st, sid, buf, Ws = L["stations"], L["sid"], L["buf"], L["Ws"]
     K = len(st)
     t_b = max(s["mean"] for s in st)
-    reps = ARGS.reps
     res = np.zeros((reps, len(Ws), 3))
     for rep in range(reps):
         seq = np.random.SeedSequence([BASE_SEED, rep] + L["seed_key"])
@@ -288,7 +286,6 @@ def run_one(task):
 
 
 def main():
-    global ARGS
     ap = argparse.ArgumentParser()
     ap.add_argument("--split", required=True, choices=list(SPLIT_CODE))
     ap.add_argument("--start", type=int, default=0)
@@ -296,21 +293,21 @@ def main():
     ap.add_argument("--reps", type=int, default=5)
     ap.add_argument("--workers", type=int, default=1)
     ap.add_argument("--out", default="data/v2")
-    ARGS = ap.parse_args()
-    if ARGS.split == "grid":
-        ARGS.count = min(ARGS.count, len(GRID_ALPHAS) * len(GRID_K) - ARGS.start)
+    args = ap.parse_args()
+    if args.split == "grid":
+        args.count = min(args.count, len(GRID_ALPHAS) * len(GRID_K) - args.start)
     # compila numba nel processo padre prima del fork
     run_line(np.ones((10, 2)), np.array([UNLIMITED, UNLIMITED], np.int64), 1, 0.0, 5.0)
-    outdir = os.path.join(ARGS.out, ARGS.split)
-    tag = f"{ARGS.start:07d}"
+    outdir = os.path.join(args.out, args.split)
+    tag = f"{args.start:07d}"
     if os.path.exists(os.path.join(outdir, f"stations_{tag}.parquet")):
-        print(f"split={ARGS.split} start={ARGS.start}: gia' presente, salto", flush=True)
+        print(f"split={args.split} start={args.start}: gia' presente, salto", flush=True)
         return
-    tasks = [(ARGS.split, i) for i in range(ARGS.start, ARGS.start + ARGS.count)]
+    tasks = [(args.split, i, args.reps) for i in range(args.start, args.start + args.count)]
     t0 = time.time()
     rows, srows, tl = [], [], []
-    if ARGS.workers > 1:
-        with Pool(ARGS.workers) as pool:
+    if args.workers > 1:
+        with Pool(args.workers) as pool:
             it = pool.imap_unordered(run_one, tasks, chunksize=1)
             for k, (r, s, t) in enumerate(it):
                 rows += r
@@ -331,8 +328,8 @@ def main():
         os.replace(f + ".tmp", f)
     el = time.time() - t0
     D = pd.DataFrame(rows)
-    print(f"split={ARGS.split} linee={len(tasks)} campioni={len(rows)} tempo={el:.1f}s "
-          f"core*s per linea={np.mean(tl):.2f} (max {np.max(tl):.1f}) workers={ARGS.workers} "
+    print(f"split={args.split} linee={len(tasks)} campioni={len(rows)} tempo={el:.1f}s "
+          f"core*s per linea={np.mean(tl):.2f} (max {np.max(tl):.1f}) workers={args.workers} "
           f"ci_rel mediana={100 * D.ci_rel.median():.3f}% p90={100 * D.ci_rel.quantile(.9):.3f}% "
           f"Little max={D.little_err.max():.4f}", flush=True)
 

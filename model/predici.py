@@ -20,11 +20,16 @@ from train_v3 import LineTransformer  # noqa: E402
 
 def tokens(st, n_gl=7, bbs=False):
     """Token v3 (stesso ordine di FEAT_ST in collect_v3) e feature globali (FEAT_GL) per una linea senza CONWIP.
-    Modelli v4 (7 feature globali): BAS con b = st["b"]. Modelli v5 (8, ultima = bbs): con bbs=True i buffer sono le
-    capacita' N = st["N"] della linea DDX."""
+    Linee DDX: BBS con capacita' N per i modelli addestrati anche in BBS, altrimenti BAS con b = N - 2.
+    Le altre linee BAS forniscono direttamente i posti di attesa b."""
     q = np.log1p(np.asarray(st["q"]))
     K = len(st["t_rel"])
-    b = np.append(np.asarray(st["N"] if bbs else st["b"], float), -1.0)          # buffer a valle; ultima stazione mai bloccata
+    if st.get("N") is None:
+        buffers = st["b"]
+    else:
+        capacity = np.asarray(st["N"], float)
+        buffers = capacity if bbs else capacity - 2
+    b = np.append(buffers, -1.0)          # buffer a valle; ultima stazione mai bloccata
     bu = np.concatenate([[-1.0], b[:-1]])
     pos = np.arange(K)
     tok = np.column_stack([q, st["t_rel"], np.log1p(st["scv"]), np.log1p(np.clip(bu, 0, None)), bu < 0,
@@ -68,10 +73,12 @@ def main():
     model.load_state_dict(ck["state"])
     model.eval()
     rows = json.load(open(data))
-    bbs = len(gmu) == 8 and "N" in rows[0]
+    trained_bbs = len(gmu) == 8 and gsd[7] > 1e-3
     for r in rows:
-        r["st"]["N"] = r.get("N")
-    toks, gs = zip(*[tokens(r["st"], len(gmu), bbs) for r in rows])
+        if "N" in r:
+            r["st"]["N"] = r["N"]
+    use_bbs = [trained_bbs and r["st"].get("N") is not None for r in rows]
+    toks, gs = zip(*(tokens(r["st"], len(gmu), flag) for r, flag in zip(rows, use_bbs)))
     if A["pos"] == "none":
         for t in toks:
             t[:, -3:] = 0.0
@@ -94,9 +101,11 @@ def main():
         torch.cuda.synchronize()
     el = time.time() - t0
     run_dir = os.path.dirname(os.path.abspath(ck_path))
-    name = os.path.basename(os.path.dirname(run_dir)) + "_" + os.path.basename(run_dir) + ("_bbs" if bbs else "")
+    name = os.path.basename(os.path.dirname(run_dir)) + "_" + os.path.basename(run_dir)
     if len(sys.argv) > 3:                            # nome esplicito (es. v6c_M_alibi_360k_s0 per models/seed0.pt)
-        name = sys.argv[3] + ("_bbs" if bbs else "")
+        name = sys.argv[3]
+    if all(use_bbs):
+        name += "_bbs"
     f = os.path.join(os.path.dirname(data), f"pred_{name}.json")
     json.dump({"pred": out, "t_s": el, "n": len(rows), "device": dev}, open(f, "w"))
     if "y" in rows[0]:

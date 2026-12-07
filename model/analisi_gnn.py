@@ -7,11 +7,13 @@ import os
 
 import numpy as np
 
+from analisi_v3b import FAMILY_NOTE, POOLED_FAMILY, role_mape
+
 R = "results/v4"
 runs = {"Transformer (2 semi)": ["M_alibi_240k_s0", "M_alibi_240k_s1"], "BiLSTM (2 semi)": ["lstm_240k_s0", "lstm_240k_s1"],
         "GNN catena (2 semi)": ["gnn_240k_s0", "gnn_240k_s1"], "GNN + nodo virt. (2 semi)": ["gnn_vn_240k_s0", "gnn_vn_240k_s1"],
         "senza posizione": ["M_none_240k_s0"], "senza attenzione": ["deepsets_240k_s0"], "MLP riassuntiva": ["mlp_summary"]}
-sets = ["test_short", "test_iid", "test_long", "test_xlong", "test_xxlong", "test_family", "grid_test"]
+sets = ["test_short", "test_iid", "test_long", "test_xlong", "test_xxlong", POOLED_FAMILY, "test_family", "grid_test"]
 KSETS = ["test_short", "test_iid", "test_long", "test_xlong", "test_xxlong"]
 BANDS = [(2, 5), (5, 11), (11, 21), (21, 31), (31, 41), (41, 61), (61, 81), (81, 91), (91, 101)]
 NEURALI = list(runs)[:4]
@@ -23,13 +25,14 @@ def ok(r):
 
 def get(r, s, g):
     m = json.load(open(f"{R}/{r}/metrics.json"))
-    return m.get(s, {}).get(g, {}).get("MAPE_%")
+    return role_mape(m, s, g)
 
 
 def fmt(v):
     return f"{sum(v) / len(v):7.3f}" if v else "      -"
 
 
+print(FAMILY_NOTE)
 print("MAPE % (media dei semi). Colonne: " + ", ".join(sets))
 for g in ["tutti", "conwip", "bas", "conwip_bas"]:
     print(f"\n[{g}]")

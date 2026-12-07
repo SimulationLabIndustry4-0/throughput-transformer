@@ -1,7 +1,6 @@
 // Core of the estimator, without DOM: random numbers, samplers of the distribution families, station quantiles,
 // messages, validation of stations and lines, tokens, bounds, max-plus simulation of the line.
-// Ported from the code of the paper (sim/famiglie.py, sim/maxplus.py) and of the original site (app/core.py,
-// app/simworker.py). Imported by the page (backend.js), by the simulation worker and by the node tests.
+// The estimator and the simulation worker share the sampling and simulation conventions of sim/famiglie.py and sim/maxplus.py.
 import DATA from "./data.js";
 
 export const N_QUANTILES = 16;
@@ -314,6 +313,7 @@ export function parseStation(spec) {
     const e = r / (r + p), R = TRAIN.failure;
     if (!(R.r[0] <= r && r <= R.r[1])) w.push(msg("w_fail_r", { r, lo: R.r[0], hi: R.r[1] }));
     if (e < R.e[0]) w.push(msg("w_fail_e_low", { e, lo: R.e[0] }));
+    // The upper efficiency limit describes the transfer lines with a common base time.
     if (e > R.e[1] && p > 0) w.push(msg("w_fail_e_high", { e, hi: R.e[1] }));
     return [st, null, w];
   }

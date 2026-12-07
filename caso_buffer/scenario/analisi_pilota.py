@@ -17,17 +17,21 @@ for nm, idx in P["points"].items():
     S = np.array(P["sim"][nm])                    # reps x punti
     m = S.mean(0)
     v = np.array(G[nm]["vals"])[idx]
-    sv = np.array(G[nm]["seed_vals"])[idx]
     err += list(v / m - 1)
     sd_rep += list(S.std(0, ddof=1) / m)
     se += list(S.std(0, ddof=1) / np.sqrt(S.shape[0]) / m)
-    dis += list(np.abs(sv[:, 0] - sv[:, 1]) / v)
+    if "seed_vals" in G[nm]:
+        sv = np.array(G[nm]["seed_vals"])[idx]
+        dis += list(np.abs(sv[:, 0] - sv[:, 1]) / v)
     near += list((m > 44) & (m < 52))
 err, sd_rep, se, dis, near = map(np.array, (err, sd_rep, se, dis, near))
 L.append(f"PILOTA scenario camme: {len(err)} punti dei cammini {MODEL} (128 configurazioni, un punto ogni {6} passi), "
          f"{P['reps']} rep x {P['M'] // 1000}k pezzi; simulazione {P['wall_sim_s']:.0f} s, {P['core_sim_s']:.0f} core*s")
 for lab, sel in [("tutti", np.ones_like(near)), ("TH 44-52 pezzi/h", near)]:
     e = err[sel]
+    if not e.size:
+        L.append(f"{MODEL} contro simulazione ({lab}, n 0)")
+        continue
     L.append(f"{MODEL} contro simulazione ({lab}, n {sel.sum()}): MAPE {100 * np.mean(np.abs(e)):.3f}%  bias {100 * np.mean(e):+.3f}%  "
              f"RMSE {100 * np.sqrt(np.mean(e ** 2)):.3f}%  p95 |err| {100 * np.quantile(np.abs(e), 0.95):.3f}%  max {100 * np.abs(e).max():.3f}%")
 L.append(f"errore standard della media simulata: mediana {100 * np.median(se):.3f}% (pavimento del rumore sulla MAPE "
@@ -37,7 +41,8 @@ L.append(f"deviazione standard relativa di UNA replica di {P['M'] // 1000}k pezz
 s1 = np.median(sd_rep) * np.sqrt(P["M"])
 for M in (1e6, 2e6, 5e6, 10e6, 20e6):
     L.append(f"  -> stimata per un campione di {M / 1e6:.0f}M pezzi: {100 * s1 / np.sqrt(M):.3f}%")
-L.append(f"disaccordo fra i semi {MODEL} |s0-s1|/media: mediana {100 * np.median(dis):.3f}%")
+if dis.size:
+    L.append(f"disaccordo fra i semi {MODEL} |s0-s1|/media: mediana {100 * np.median(dis):.3f}%")
 # errore del Transformer con buffer uguali (primo passo: N = 2 ovunque; ultimo: N = 40 ovunque)
 e0, eL = [], []
 for nm, idx in P["points"].items():

@@ -26,8 +26,8 @@
 # v3 e v3b servono solo ai test (e ai modelli di controllo addestrati su K 5-20); vanno generati prima di v4.
 # Ordine: v3, v3b, v4, v5, v6, v6c.
 #
-# Costo indicativo (somma su tutte le campagne, paper): circa 1.700 ore-core su Intel Xeon Gold 5120 (sugli AMD EPYC 7301
-# del cluster del paper la stessa generazione e' circa 4 volte piu' lenta a pieno carico).
+# I quattro gruppi del modello finale e i test set costano circa 1.700 ore-core su Intel Xeon Gold 5120.
+# I controlli addestrati sulle linee corte richiedono generazione aggiuntiva.
 
 source "$(dirname "$0")/env.sh"
 
@@ -59,6 +59,6 @@ echo "campagna $C -> $OUT, blocchi $TASK/$NTASKS di $BLOCKS, $WORKERS worker, in
 T0=$(date +%s)
 awk -v t="$TASK" -v N="$NTASKS" 'NF == 4 && (NR - 1) % N == t' "$BLOCKS" | while read -r split start count reps; do
     py sim/gen_v3.py --split "$split" --start "$start" --count "$count" --reps "$reps" \
-        --workers "$WORKERS" --out "$OUT" 2>&1 | grep -v "linee, " || true
+        --workers "$WORKERS" --out "$OUT" 2>&1 | sed '/linee, /d'
 done
 echo "fine $(date +%T), durata $(( $(date +%s) - T0 )) s"

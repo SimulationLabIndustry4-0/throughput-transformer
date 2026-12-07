@@ -14,6 +14,7 @@ import json
 import os
 import sys
 import time
+from functools import partial
 from multiprocessing import Pool
 
 import numpy as np
@@ -27,8 +28,6 @@ from guasti import bbs_departures, failure_times, th_from_departures  # noqa: E4
 from maxplus import UNLIMITED, departures  # noqa: E402
 
 M_PARTS = 2_000_000
-SEED = 20261119            # griglia a reticolo (v5); 20261120 per la griglia casuale (v6)
-REPS = 3
 
 
 def t_moments(p, r):
@@ -58,14 +57,14 @@ def cases():
 
 
 # Casi di riferimento della letteratura (Adwan et al. 2026, Tab. 1-2: Tan 2003, Colledani et al. 2008, Gershwin 1987).
-# ref = valore pubblicato (casi 4-6: TH esatto per ciclo di Gershwin; casi 1-3: altre unità, solo per la tabella).
+# ref = valore pubblicato (casi 4-6: TH per ciclo riportato da Adwan et al.; casi 1-3: altre unità, solo per la tabella).
 BENCH = [
     dict(p=[0.067, 0.029, 0.039, 0.043, 0.09], r=[0.72, 0.23, 0.44, 0.102, 0.33], N=[4, 8, 7, 7], ref=505.52, ref_tipo="Tan esatto"),
     dict(p=[0.01, 0.012, 0.014, 0.016], r=[0.10, 0.12, 0.08, 0.14], N=[4, 4, 4], ref=282.34, ref_tipo="Tan esatto"),
     dict(p=[0.05, 0.037, 0.002, 0.12], r=[0.24, 0.066, 0.019, 0.78], N=[4, 5, 4], ref=394.81, ref_tipo="Tan esatto"),
-    dict(p=[0.002] * 3, r=[0.05] * 3, N=[5, 5], ref=0.899, ref_tipo="Gershwin esatto"),
-    dict(p=[0.01, 0.013, 0.007], r=[0.07, 0.10, 0.05], N=[10, 10], ref=0.754, ref_tipo="Gershwin esatto"),
-    dict(p=[0.01] * 3, r=[0.09] * 3, N=[4, 15], ref=0.797, ref_tipo="Gershwin esatto"),
+    dict(p=[0.002] * 3, r=[0.05] * 3, N=[5, 5], ref=0.899, ref_tipo="Adwan et al. (pezzi/ciclo)"),
+    dict(p=[0.01, 0.013, 0.007], r=[0.07, 0.10, 0.05], N=[10, 10], ref=0.754, ref_tipo="Adwan et al. (pezzi/ciclo)"),
+    dict(p=[0.01] * 3, r=[0.09] * 3, N=[4, 15], ref=0.797, ref_tipo="Adwan et al. (pezzi/ciclo)"),
 ]
 
 
@@ -96,15 +95,15 @@ def cases_random(n=500):
     return out
 
 
-def run(c):
+def run(c, *, seed, reps):
     t0 = time.perf_counter()
     r, p, N = np.array(c["r"]), np.array(c["p"]), np.array(c["N"], np.int64)
     k = len(r)
     m, scv = t_moments(p, r)
     tb = m.max()
     bbs, bas = [], []
-    for rep in range(REPS):
-        rng = np.random.default_rng(np.random.SeedSequence([SEED, 32, c["cid"], rep]))
+    for rep in range(reps):
+        rng = np.random.default_rng(np.random.SeedSequence([seed, 32, c["cid"], rep]))
         Tm = failure_times(p, r, M_PARTS, rng)
         bbs.append(th_from_departures(bbs_departures(Tm, N)) * tb)
         bas.append(th_from_departures(departures(Tm, np.append(N - 2, UNLIMITED).astype(np.int64), 0)) * tb)
@@ -112,7 +111,7 @@ def run(c):
     t1 = time.perf_counter()
     d = X.ddx(r, p, N)
     t_ddx = time.perf_counter() - t1
-    rq = np.random.default_rng([SEED, 33, c["cid"]])
+    rq = np.random.default_rng([seed, 33, c["cid"]])
     q = np.array([np.quantile(failure_times([pi], [ri], 100_000, rq)[:, 0] / mi, Q_LEVELS)
                   for pi, ri, mi in zip(p, r, m)])
     b = (N - 2).tolist()
@@ -132,11 +131,8 @@ def main():
     ap.add_argument("--out", default="results/guasti")
     ap.add_argument("--set", default="reticolo", choices=["reticolo", "casuale", "benchmark"])
     a = ap.parse_args()
-    global SEED
-    global REPS
-    SEED = {"reticolo": 20261119, "casuale": 20261120, "benchmark": 20261121}[a.set]
-    if a.set == "benchmark":
-        REPS = 10
+    seed = {"reticolo": 20261119, "casuale": 20261120, "benchmark": 20261121}[a.set]
+    reps = 10 if a.set == "benchmark" else 3
     cs = {"reticolo": cases, "casuale": cases_random, "benchmark": cases_bench}[a.set]()
     if a.limit:
         cs = cs[::max(1, len(cs) // a.limit)][:a.limit]
@@ -145,7 +141,7 @@ def main():
     departures(np.ones((10, 2)), np.array([0, -1], np.int64), 0)
     t0 = time.time()
     with Pool(a.workers) as pool:
-        rows = sorted(pool.imap_unordered(run, cs), key=lambda z: z["cid"])
+        rows = sorted(pool.imap_unordered(partial(run, seed=seed, reps=reps), cs), key=lambda z: z["cid"])
     os.makedirs(a.out, exist_ok=True)
     with open(os.path.join(a.out, "casi.json"), "w") as f:
         json.dump(rows, f)

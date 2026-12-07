@@ -1,5 +1,5 @@
-"""Scenario camme: i cammini della corsa IN LOTTO (gpu_lotto.py) come metodo a se' per finale.py, cpu.py, analisi.py e
-confronto_modello.py, cosi' che tempo e progetti vengano dalla stessa corsa (revisione 04/12).
+"""Scenario camme: i cammini della corsa IN LOTTO (gpu_lotto.py) come metodo a se' per finale.py, cpu.py e analisi.py,
+cosi' che tempo e progetti vengano dalla stessa corsa.
 
 Legge gpu_<base>_lotto.json e scrive gpu_<base>L.json (es. v6c -> v6cL) con lo schema di gpu.py: per ogni run name, S, u
 (da istanze.json), path, vals e n_eval (ricostruito dal cammino: 1 + mosse valutate a ogni passo, come in gpu_lotto.py);
@@ -8,7 +8,7 @@ model = <base> (il modello che ha prodotto le stime: i checkpoint restano result
 (la corsa una configurazione alla volta, solo per i confronti). I file esistenti non cambiano.
 Uso: python caso_buffer/scenario/lotto_come_metodo.py [--base v6c]
 Poi: TH_MODEL=<base>L per finale.py, cpu.py (pilota, pilota_ana), analisi.py.
-NON usare TH_MODEL=<base>L con gli script che importano surrogato.py (gpu.py, gpu_lotto.py, pred_punti.py)."""
+NON usare TH_MODEL=<base>L con gli script che importano surrogato.py (gpu.py, gpu_lotto.py)."""
 import argparse
 import json
 import os

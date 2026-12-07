@@ -14,11 +14,12 @@ D = np.load("data/v4/v4.npz")
 runs = A.load_runs(lambda n: True, res="results/v4")
 COLS = [("M 240k", ["M_alibi_240k_s0", "M_alibi_240k_s1"]), ("M 60k", ["M_alibi_60k_s0"]),
         ("senza pos", ["M_none_240k_s0"]), ("senza attenz", ["deepsets_240k_s0"]), ("MLP riass", ["mlp_summary"])]
-ROLES = ["val", "test_family", "test_short", "test_iid", "test_long", "test_xlong", "test_xxlong", "test_xxlong_family",
+ROLES = ["val", A.POOLED_FAMILY, "test_family", "test_short", "test_iid", "test_long", "test_xlong", "test_xxlong", "test_xxlong_family",
          "grid_test", "test_perm", "test_bn"]
 A.p("=" * 120)
 A.p("v4: training su K 2-40 (1M linee). In distribuzione: test_short (2-4), test_iid (5-20), test_long (21-40), 20 rep.")
 A.p("Estrapolazione: test_xlong (41-80), test_xxlong (81-100). M 240k = media 2 semi.")
+A.p(A.FAMILY_NOTE)
 A.table(D, runs, ROLES, COLS)
 A.p("\nErrore per K")
 A.by_k(D, runs, ["M_alibi_240k_s0", "M_alibi_60k_s0", "M_none_240k_s0", "deepsets_240k_s0"],

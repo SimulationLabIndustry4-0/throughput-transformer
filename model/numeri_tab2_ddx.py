@@ -4,6 +4,8 @@ Legge le uscite di scripts/evaluate.sh grids. Uso: python model/numeri_tab2_ddx.
 import json
 import os
 import numpy as np, pandas as pd
+from analisi_benchmark import markov_th
+
 L = []
 def carica(g, ver):
     d = pd.read_csv(f"results/{g}/casi.csv")
@@ -39,12 +41,12 @@ for ver in ("v6c",):
     L.append(f"  per N0: " + "  ".join(f"{a}-{b}: {d[(d.N0 >= a) & (d.N0 < b)].M.mean():.3f}" for a, b in [(2, 3), (3, 5), (5, 10), (10, 31)]))
     C = json.load(open("results/benchmark_lett/casi.json"))
     P = [json.load(open(f"results/benchmark_lett/pred_{ver}_M_alibi_360k_s{s}_bbs.json"))["pred"] for s in (0, 1)]
-    errs = []
+    errs, ddx_errs = [], []
     for i, c in enumerate(C):
-        if i < 3: continue
-        tb = 1 + max(np.array(c["p"]) / np.array(c["r"]))
-        ex = [0.899285, 0.753900, 0.793689][i - 3] * tb   # catena esatta (results/revisione), non i valori pubblicati
+        if c["cid"] < 3: continue
+        ex = markov_th(c)
+        ddx_errs.append(100 * (c["th_ddx"] / ex - 1))
         pr = np.mean([P[s][str(c["cid"])] if str(c["cid"]) in P[s] else P[s][str(i)] for s in (0, 1)])
         errs.append(100 * (pr / ex - 1))
-    L.append(f"  casi pubblicati 4-6, ensemble contro la catena esatta (DDX: " + " ".join(f"{100 * (c['th_ddx'] / ([0.899285, 0.753900, 0.793689][i - 3] * (1 + max(np.array(c['p']) / np.array(c['r'])))) - 1):+.3f}" for i, c in enumerate(C) if i >= 3) + "): " + " ".join(f"{e:+.3f}%" for e in errs) + f"  max |.| {max(abs(e) for e in errs):.3f}%")
+    L.append(f"  casi pubblicati 4-6, ensemble contro la catena esatta (DDX: " + " ".join(f"{e:+.3f}" for e in ddx_errs) + "): " + " ".join(f"{e:+.3f}%" for e in errs) + f"  max |.| {max(abs(e) for e in errs):.3f}%")
 txt = "\n".join(L); os.makedirs("results/v6c", exist_ok=True); open("results/v6c/numeri_tab2_ddx.txt", "w").write(txt + "\n"); print(txt)

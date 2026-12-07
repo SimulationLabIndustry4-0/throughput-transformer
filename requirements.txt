@@ -5,4 +5,5 @@ pyarrow>=16
 numba>=0.60
 torch>=2.3
 matplotlib>=3.8
+mpmath
 # optional: simpy (validation of the simulator, sim/validate_v2.py), onnx and onnxruntime (tools/export_onnx.py)

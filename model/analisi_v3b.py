@@ -19,9 +19,22 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import analisi_perm_v3  # noqa: E402
 
 OUT, J = [], {}
+FAMILY_ROLES = ("test_short_family", "test_iid_family", "test_long_family")
+POOLED_FAMILY = "family_20rep"
+FAMILY_NOTE = "family_20rep = famiglia esclusa K 2-40 (Tab. 1, 20 repliche); test_family = controllo separato (5 repliche)."
+
+
+def role_mape(metrics, role, mode):
+    """MAPE di un seme. Per la famiglia esclusa ogni campione pesa uno, anche fra split di taglia diversa."""
+    if role != POOLED_FAMILY:
+        return metrics.get(role, {}).get(mode, {}).get("MAPE_%")
+    if not all(r in metrics for r in FAMILY_ROLES):
+        return None
+    groups = [metrics[r][mode] for r in FAMILY_ROLES if mode in metrics[r]]
+    n = sum(g["n"] for g in groups)
+    return sum(g["n"] * g["MAPE_%"] for g in groups) / n if n else None
 
 
 def p(*a):
@@ -68,12 +81,15 @@ def table(D, runs, roles, cols, prefix=""):
     rng = np.random.default_rng(0)
     for r in roles:
         for md in ("tutti", "conwip", "bas", "conwip_bas"):
-            sel = (role == r) & ((mode == md) if md != "tutti" else True)
+            sel = np.isin(role, FAMILY_ROLES) if r == POOLED_FAMILY else (role == r)
+            if md != "tutti":
+                sel &= mode == md
             if sel.sum() == 0:
                 continue
             row = {"n": int(sel.sum()), "pavimento": floor(D, sel)}
             for label, names in cols:
-                v = [runs[n][0][r][md]["MAPE_%"] for n in names if n in runs and r in runs[n][0] and md in runs[n][0][r]]
+                values = [role_mape(runs[n][0], r, md) for n in names if n in runs]
+                v = [x for x in values if x is not None]
                 row[label] = (float(np.mean(v)), float(np.std(v)), len(v)) if v else None
             pwc = mv = np.nan
             if md == "conwip":
@@ -108,6 +124,8 @@ def by_k(D, runs, names, roles):
 
 
 def perm(npz, runs, names, which):
+    import analisi_perm_v3
+
     pf = [runs[n][1] for n in names if n in runs]
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):

@@ -1,7 +1,5 @@
-// Front end of the estimator: token explorer, line builder, results. ES module; everything is computed in this
-// browser by js/backend.js (the former server endpoints) through js/browser.js (network with ONNX Runtime Web,
-// simulation in a Web Worker). Texts come from js/i18n.js (window.I18N, English and Italian); a language switch
-// redraws everything below.
+// Token explorer, line builder and results. The browser runs inference with ONNX Runtime Web
+// and simulation in a Web Worker. Language changes redraw the page with text from js/i18n.js.
 import { backend, ensureModel, onModel } from "./browser.js";
 
 const T = (k, p) => I18N.t(k, p);
@@ -86,7 +84,7 @@ function errText(e) {
   return T(sp.key, sp.p);
 }
 
-// local dispatcher in place of the former server: same paths, same answers, same error bodies {error, msg}
+// Dispatch requests locally and render errors in the selected language.
 async function api(path, body, hooks) {
   const req = body === undefined ? undefined : JSON.parse(JSON.stringify(body));
   try {

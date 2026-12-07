@@ -1,9 +1,7 @@
-// Local replacement of the endpoints of the original server (/api/meta, /api/station, /api/predict, /api/simulate):
-// same return shapes, computed in this page. The network runs through an injected function, so that the same code
-// serves the browser (onnxruntime-web) and the node tests (onnxruntime-node):
+// Local handlers for metadata, station tokens, predictions and simulation. The browser supplies these functions:
 //   runModel(tokens Float32Array [B*L*25], mask Uint8Array [B*L], glob Float32Array [B*8], B, L) -> Float32Array [2*B]
 //   runSim(payload, hooks) -> result of core.simulateLine (in the browser: a Web Worker)
-// Errors are thrown as {error: English text, msg: {code, params}}, the body the server returned.
+// Errors are thrown as {error: English text, msg: {code, params}}.
 import DATA from "./data.js";
 import * as core from "./core.js";
 

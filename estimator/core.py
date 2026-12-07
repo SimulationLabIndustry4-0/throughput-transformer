@@ -60,7 +60,7 @@ FAMILIES = ["exponential", "gamma", "erlang", "lognormal", "weibull", "determini
 
 # ----------------------------------------------------------------------------------------- user-visible messages
 # Every error and warning the user can see is a code with parameters. The English text below is the fallback (str() of
-# the error, the "warnings" list); the page renders the code in the chosen language (static/i18n.js, MSG table).
+# the error, the "warnings" list); the page renders the code in the chosen language (docs/js/i18n.js, MSG table).
 # Format specs are the subset understood by both Python and the page: {x}, {x:g}, {x:.Nf}; lists of station numbers are
 # joined with commas (at most 8, then an ellipsis); a nested {"code", "params"} is rendered recursively.
 MSG = {
@@ -90,7 +90,7 @@ MSG = {
     "w_samples_scv": "SCV {scv:.2f} above 2.5, the largest SCV of the general families in training",
     "w_fail_r": "repair probability r = {r:g} outside the training range {lo:g}-{hi:g}",
     "w_fail_e_low": "isolated efficiency r/(r+p) = {e:.3f} below {lo:g}, the smallest in training",
-    "w_fail_e_high": "isolated efficiency {e:.4f} above {hi:g} (in training at most 0.99)",
+    "w_fail_e_high": "isolated efficiency {e:.4f} is above the efficiency range of the common-base-time transfer lines in training (maximum {hi:g})",
     "w_scv": "{fam} SCV {scv:g} outside the training range {lo:g}-{hi:g}",
     "w_erlang": "Erlang k = {k} outside the training range {lo}-{hi}",
     "w_bimodal": "bimodal {key} = {v:g} outside the training range {lo:g}-{hi:g}",
@@ -100,12 +100,12 @@ MSG = {
     "at_stations": "stations {stations} ({n}): {detail}",
     "w_buffer_one": "buffer after station {stations} outside the training range {lo}-{hi}",
     "w_buffer_many": "buffers after stations {stations} outside the training range {lo}-{hi}",
-    "w_K": "K = {K} stations: beyond the training range for this kind of line (K ≤ {kmax}). In the test sets the error grows "
-           "from about 0.06% at K ≤ 40 to 0.08% at 41-80 and 0.14% at 81-100",
+    "w_K": "K = {K} stations: beyond the training range for this kind of line (K ≤ {kmax}). For general reliable lines, Table 1 reports "
+           "a MAPE of about 0.06% at K ≤ 40, 0.08% at 41–80 and 0.14% at 81–100",
     "w_lowmean_one": "station {stations}: mean time below 40% of the bottleneck's (in training ≥ 40%)",
     "w_lowmean_many": "stations {stations}: mean time below 40% of the bottleneck's (in training ≥ 40%)",
     "w_W": "W / W0 = {r:.2f} outside the training range {lo:g}-{hi:g} (W0 = Σ E[T_i] / max E[T_i] = {W0:.2f})",
-    # server
+    # request errors
     "body_large": "request larger than {mb} MB",
     "invalid_json": "invalid JSON",
     "too_many": "too many requests, wait a minute",

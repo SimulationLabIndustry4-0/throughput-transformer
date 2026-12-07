@@ -1,6 +1,6 @@
 # Files
 
-What each file of the repository does. The web page is in `docs/` (see the README).
+Guide to the main files. The web page is in `docs/` (see the README).
 
 ## Trained models
 
@@ -8,6 +8,14 @@ What each file of the repository does. The web page is in `docs/` (see the READM
 | --- | --- |
 | `models/seed0.pt` | Final Transformer M, seed 0 (state dict, training arguments, token normalisation); trained on `v6c.npz` |
 | `models/seed1.pt` | Final Transformer M, seed 1 |
+
+## Python estimator (`estimator/`)
+
+| File | What |
+| --- | --- |
+| `estimator/estimate.py` | Command-line throughput estimate for a line described in JSON |
+| `estimator/core.py` | Line validation, training-range warnings, token construction and inference with the two trained networks |
+| `requirements.txt` | Python dependencies for the estimator and reproduction scripts |
 
 ## Simulator and data generator (`sim/`)
 
@@ -54,6 +62,8 @@ What each file of the repository does. The web page is in `docs/` (see the READM
 | `model/baseline_ddx.py` | DDX decomposition (Dallery, David, Xie 1988); two-machine blocks in closed form by default |
 | `model/blocco_chiuso.py` | Two-machine blocks in closed form (Gershwin 1994; Tolio, Matta, Gershwin 2002), compiled with numba; exact solution for capacities below three |
 | `model/valida_forma_chiusa.py` | Closed-form blocks against the numerical Markov chains on random blocks |
+| `model/check_proposition.py` | Section 3.3, paired cycle-by-cycle and recursive departure times on 400 transfer lines -> results/check_proposition.txt |
+| `model/check_warmup.py` | Section 5.1.3, paired warm-up sensitivity and errors of the final model -> results/warmup/righe.csv and riassunto.txt |
 | `model/valida_ddx.py` | Check of the equivalence (Proposition): slotted simulation against BBS max-plus |
 | `model/verifica_g87.py` | DDX against the approximate values of Gershwin (1987), Tables III-IV |
 | `model/baseline_mfm.py` | Multiple-failure-mode decomposition (Tolio-Matta 1998, Tolio-Matta-Gershwin 2002); two-machine blocks in closed form by default |
@@ -108,6 +118,11 @@ What each file of the repository does. The web page is in `docs/` (see the READM
 | File | What |
 | --- | --- |
 | `docs/index.html`, `how.html`, `why.html` | The estimator and two explanatory pages, in English and Italian |
+| `docs/js/app.js` | Estimator controls, token explorer and results |
+| `docs/js/data.js`, `i18n.js` | Presets, training ranges, accuracy tables and bilingual interface text |
+| `docs/js/how.js`, `why.js`, `charts.js` | Interactive examples and charts on the explanatory pages |
+| `docs/css/style.css` | Styles for the three pages |
+| `docs/img/fig_architettura.png` | Model architecture diagram (Figure 4 of the paper) |
 | `docs/js/core.js` | Station validation, quantile tokens (seeded sampling), max-plus recursion, as in the Python code |
 | `docs/js/backend.js`, `browser.js`, `simworker.js` | Estimate with ONNX Runtime Web, verification simulation in a Web Worker |
 | `docs/model/transformer.onnx` | The two seeds of the final model in one ONNX graph (normalisation inside) |

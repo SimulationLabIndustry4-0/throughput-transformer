@@ -273,8 +273,10 @@ def main():
     else:
         tr = ((role == "train") & (line_id < a.train_lines)) | (role == "grid_train")
     idx = np.flatnonzero(tr)
+    li = D["line_idx"]
+    tr_lines = np.unique(li[tr])
     res = {"args": vars(a), "n_train_samples": int(len(idx)),
-           "n_train_lines": int(len(np.unique(line_id[tr & (role == "train")]))),
+           "n_train_lines": len(tr_lines),
            "label_noise_ci_rel_median_%": float(100 * np.median(D["ci_rel"][role == "train"]))}
     Yt = torch.as_tensor(y, device=dev)
 
@@ -295,8 +297,7 @@ def main():
         if a.pos == "none":
             for f in ("rel_pos", "is_first", "is_last"):
                 tok[:, feat.index(f)] = 0.0
-        ls, lk, li = D["line_start"], D["line_K"], D["line_idx"]
-        tr_lines = np.unique(li[tr])
+        ls, lk = D["line_start"], D["line_K"]
         tmask = np.zeros(len(tok), bool)
         for s_, k_ in zip(ls[tr_lines], lk[tr_lines]):
             tmask[s_:s_ + k_] = True
