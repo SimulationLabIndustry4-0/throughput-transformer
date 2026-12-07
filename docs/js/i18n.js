@@ -1,6 +1,6 @@
 "use strict";
 // Language of the site (English / Italian). Loaded in <head>, before the body is drawn, so the page appears directly in
-// the chosen language. Order: ?lang= in the URL, then the choice saved in this browser, otherwise English.
+// the chosen language. Order: ?lang= in the URL, then the choice saved in this browser, then Italian if the browser's first language is Italian, otherwise English.
 // Long texts are written twice in the HTML (lang="en" / lang="it", CSS hides the other); short strings, attributes and
 // everything drawn by the scripts come from the dictionary below. Errors and warnings of the estimator arrive as a code
 // with parameters (js/core.js, MSG): English text from there, Italian rendered here from IT_MSG.
@@ -20,7 +20,9 @@
     if (LANGS.includes(q)) { store.set(q); return q; }
     const s = store.get();
     if (LANGS.includes(s)) return s;
-    return "en";                        // English by default; Italian only when chosen
+    let first = "";                     // Italian if the browser's first language is Italian, otherwise English
+    try { first = String((navigator.languages && navigator.languages[0]) || navigator.language || ""); } catch (e) { first = ""; }
+    return first.slice(0, 2).toLowerCase() === "it" ? "it" : "en";
   }
 
   // ---------------------------------------------------------------- dictionary (short strings)
