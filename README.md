@@ -3,7 +3,7 @@
 Code, trained models and an in-browser estimator for the paper
 
 > S. Vespoli, *A Transformer that estimates the throughput of serial production lines from the processing-time
-> distribution of each station*, arXiv preprint (2026). Link: ARXIV_URL
+> distribution of each station*, arXiv:2612.11536 (2026). https://arxiv.org/abs/2612.11536
 
 One Transformer reads a serial line station by station, each station described by the distribution of its
 processing time and by its buffers, and estimates the throughput. The same model covers lines with finite buffers
@@ -88,13 +88,16 @@ Code: MIT ([LICENSE](LICENSE)). Trained models (`models/`, `docs/model/transform
 
 ## Citation
 
-If you use the code or the models, please cite the paper (the entry will be completed with the arXiv identifier):
+If you use the code or the models, please cite the paper:
 
 ```bibtex
 @misc{Vespoli2026Transformer,
   author = {Vespoli, Silvestro},
   title  = {A Transformer that estimates the throughput of serial production lines from the processing-time distribution of each station},
   year   = {2026},
-  note   = {arXiv preprint}
+  eprint = {2612.11536},
+  archivePrefix = {arXiv},
+  primaryClass  = {math.OC},
+  url    = {https://arxiv.org/abs/2612.11536}
 }
 ```
